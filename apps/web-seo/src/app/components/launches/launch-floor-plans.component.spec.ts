@@ -83,20 +83,23 @@ describe('LaunchFloorPlansComponent', () => {
     expect(component.activePlan()?.id).toBe('prime-view-tipo-51');
   });
 
-  it('renders one section-level expiration banner and prior-reference active price label for Upside Square', async () => {
+  it('renders a quiet inline expiration caption, muted Ref. anterior card prices, and tagged WhatsApp URLs for Upside Square', async () => {
     const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upsideSquare);
     await fixture.whenStable();
 
-    const banners = fixture.nativeElement.querySelectorAll(
-      '[data-testid="floor-plans-expired-table-banner"]',
+    const notices = fixture.nativeElement.querySelectorAll(
+      '[data-testid="floor-plans-expired-table-notice"]',
     );
-    expect(banners.length).toBe(1);
+    expect(notices.length).toBe(1);
 
-    const banner = banners[0] as HTMLElement;
-    expect(banner.getAttribute('role')).toBe('status');
-    expect(banner.textContent).toContain('Tabela nº 03/2026');
-    expect(banner.textContent).toContain('30/11/2026');
+    const notice = notices[0] as HTMLElement;
+    expect(notice.getAttribute('role')).toBeNull();
+    expect(notice.className).not.toContain('bg-[#FEF7EC]');
+    expect(fixture.nativeElement.querySelectorAll('[role="status"]').length).toBe(0);
+    expect(notice.textContent).toContain('Tabela nº 03/2026');
+    expect(notice.textContent).toContain('30/11/2026');
+    expect(notice.textContent).toContain('Valores exibidos como referência anterior');
 
     const whatsappLink = fixture.nativeElement.querySelector(
       '[data-testid="floor-plans-expired-table-whatsapp"]',
@@ -104,17 +107,42 @@ describe('LaunchFloorPlansComponent', () => {
     expect(whatsappLink?.href).toContain('wa.me/');
     expect(new URL(whatsappLink!.href).searchParams.get('text')).toContain('30/11/2026');
 
+    const cardPrices = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-testid="floor-plan-card-price"]'),
+    ) as HTMLElement[];
+    expect(cardPrices.length).toBeGreaterThan(0);
+    for (const cardPrice of cardPrices) {
+      expect(cardPrice.textContent?.trim()).toMatch(/^Ref\. anterior:\s*R\$/);
+      expect(cardPrice.className).toContain('text-ink-muted');
+    }
+
     const priceLabel = fixture.nativeElement.querySelector(
       '[data-testid="active-floor-plan-price-label"]',
     ) as HTMLElement | null;
     expect(priceLabel?.textContent?.trim()).toBe('A partir de (ref. anterior)');
+
+    const tabelaText = new URL(component.activePlanWhatsappHref()).searchParams.get('text') ?? '';
+    expect(tabelaText).toContain('ref. anterior');
+    expect(tabelaText).toContain('Tabela nº 03/2026');
+    expect(tabelaText).toContain('30/11/2026');
+    expect(tabelaText).toContain('tabela vigente atualizada');
+
+    component.selectIntent('condicoes_entrada');
+    await fixture.whenStable();
+
+    const condicoesText =
+      new URL(component.activePlanWhatsappHref()).searchParams.get('text') ?? '';
+    expect(condicoesText).toContain('ref. anterior');
+    expect(condicoesText).toContain('Tabela nº 03/2026');
+    expect(condicoesText).toContain('30/11/2026');
+    expect(condicoesText).toContain('tabela vigente atualizada');
   });
 
-  it('does not render expiration banner or prior-reference label when table is valid', async () => {
+  it('does not render expiration notice or prior-reference labels when table is valid', async () => {
     await fixture.whenStable();
 
     expect(
-      fixture.nativeElement.querySelector('[data-testid="floor-plans-expired-table-banner"]'),
+      fixture.nativeElement.querySelector('[data-testid="floor-plans-expired-table-notice"]'),
     ).toBeNull();
 
     const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
@@ -128,13 +156,67 @@ describe('LaunchFloorPlansComponent', () => {
     await fixture.whenStable();
 
     expect(
-      fixture.nativeElement.querySelector('[data-testid="floor-plans-expired-table-banner"]'),
+      fixture.nativeElement.querySelector('[data-testid="floor-plans-expired-table-notice"]'),
     ).toBeNull();
+
+    const cardPrices = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-testid="floor-plan-card-price"]'),
+    ) as HTMLElement[];
+    expect(cardPrices.length).toBeGreaterThan(0);
+    for (const cardPrice of cardPrices) {
+      expect(cardPrice.textContent?.trim()).toMatch(/^A partir de\s+R\$/);
+      expect(cardPrice.className).toContain('text-[#1C1B19]');
+    }
 
     const priceLabel = fixture.nativeElement.querySelector(
       '[data-testid="active-floor-plan-price-label"]',
     ) as HTMLElement | null;
     expect(priceLabel?.textContent?.trim()).toBe('A partir de');
+
+    const tabelaText = new URL(component.activePlanWhatsappHref()).searchParams.get('text') ?? '';
+    expect(tabelaText).not.toContain('ref. anterior');
+    expect(tabelaText).toContain('a partir de');
+  });
+
+  it('keeps the stage trigger button mounted across plan switches inside the lightbox and restores focus on close', async () => {
+    await fixture.whenStable();
+
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plan-stage"]',
+    ) as HTMLElement;
+    const triggerButton = stage.querySelector('button') as HTMLButtonElement;
+    expect(triggerButton).not.toBeNull();
+
+    triggerButton.focus();
+    expect(document.activeElement).toBe(triggerButton);
+
+    triggerButton.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(true);
+
+    const nextButton = fixture.nativeElement.querySelector(
+      'app-image-lightbox button[aria-label="Próxima imagem"]',
+    ) as HTMLButtonElement | null;
+    expect(nextButton).not.toBeNull();
+    nextButton?.click();
+    await fixture.whenStable();
+
+    expect(component.selectedPlanId()).toBe('prime-view-tipo-51');
+    const stageButtonAfterSwitch = stage.querySelector('button') as HTMLButtonElement;
+    expect(stageButtonAfterSwitch).toBe(triggerButton);
+    expect(triggerButton.isConnected).toBe(true);
+    expect(triggerButton.getAttribute('aria-label')).toBe('Ampliar Tipo 51,67 m² em tela cheia');
+
+    const closeButton = fixture.nativeElement.querySelector(
+      'app-image-lightbox button[aria-label="Fechar galeria"]',
+    ) as HTMLButtonElement | null;
+    expect(closeButton).not.toBeNull();
+    closeButton?.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(false);
+    expect(document.activeElement).toBe(triggerButton);
   });
 
   it('updates floor-plan-whatsapp-preview on plan and intent changes with exact wa.me text parity and WhatsApp-explicit CTAs', async () => {

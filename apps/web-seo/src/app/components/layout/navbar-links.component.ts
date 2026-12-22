@@ -194,6 +194,31 @@ const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
       class="terraco-mobile-sheet-dialog fixed inset-x-4 top-[67px] z-30 m-0 w-[calc(100%-2rem)] max-w-none rounded-[20px] border border-[#1C1B19]/10 bg-[#FAF8F4] p-4 text-ink shadow-floating sm:inset-x-6 sm:w-[calc(100%-3rem)] md:hidden"
     >
       @if (mobileMenuOpen()) {
+        <div class="mb-1.5 flex items-center justify-between px-1 pb-2">
+          <span class="text-sm font-medium tracking-wide text-ink-muted">Menu</span>
+          <button
+            type="button"
+            data-testid="navbar-mobile-close"
+            (click)="closeMobileMenu(true)"
+            aria-label="Fechar menu de navegação"
+            class="terraco-m3-icon-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-border-subtle bg-canvas text-ink hover:border-ink/25 hover:bg-surface"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="h-5 w-5"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
         <div class="space-y-1">
           @for (item of primaryItems; track item.route) {
             @let active = isRouteActive(item);
@@ -259,6 +284,24 @@ export class NavbarLinksComponent {
         this.pendingNavTimer = null;
       }
     });
+
+    if (isPlatformBrowser(this.platformId) && typeof window.matchMedia === 'function') {
+      const desktopMediaQuery = window.matchMedia('(min-width: 768px)');
+      if (desktopMediaQuery && typeof desktopMediaQuery.addEventListener === 'function') {
+        const onDesktopMediaChange = (event: MediaQueryListEvent): void => {
+          if (event.matches && this.mobileMenuOpen()) {
+            this.closeMobileMenu(false);
+          }
+        };
+
+        desktopMediaQuery.addEventListener('change', onDesktopMediaChange);
+        this.destroyRef.onDestroy(() => {
+          if (typeof desktopMediaQuery.removeEventListener === 'function') {
+            desktopMediaQuery.removeEventListener('change', onDesktopMediaChange);
+          }
+        });
+      }
+    }
 
     this.currentUrl.set(this.router.url);
     this.router.events

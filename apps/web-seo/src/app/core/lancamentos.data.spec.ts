@@ -8,6 +8,7 @@ import {
 import {
   buildExpiredTableWhatsAppMessage,
   buildWhatsAppUrl,
+  deriveAvailableTipologias,
   filterLancamentos,
   formatCurrencyBRL,
   formatIsoDatePtBr,
@@ -15,6 +16,7 @@ import {
   getTodaySaoPauloIsoDate,
   isValidIsoCalendarDate,
   LANCAMENTOS,
+  type LancamentoListSummary,
   matchesLancamentoForObjetivo,
   matchesPriceTier,
   normalizeLaunchSortOrder,
@@ -30,6 +32,7 @@ import {
   resolveExpiredTableInfo,
   scoreLancamentoForObjetivo,
   sortLancamentos,
+  toLancamentoListSummary,
   WHATSAPP_NUMBER,
 } from './lancamentos.data';
 
@@ -79,12 +82,43 @@ describe('lancamentos.data helpers', () => {
       expect(result.map((item) => item.nome)).toEqual(['Prime View', 'Upside Square', 'Horizon']);
     });
 
-    it('matches all 3 launches for Studio ou 1 quarto including Horizon', () => {
+    it('matches all 4 launches for Studio ou 1 quarto including Prime View and Horizon', () => {
       const result = filterLancamentos('', 'Todos', LANCAMENTOS, 'Studio ou 1 quarto');
       expect(result.map((item) => item.nome)).toEqual([
+        'Prime View',
         'Upside Square',
         'Horizon',
         'Brumadinho 165',
+      ]);
+
+      const summaryResult = filterLancamentos(
+        '',
+        'Todos',
+        LANCAMENTOS.map(toLancamentoListSummary),
+        'Studio ou 1 quarto',
+      );
+      expect(summaryResult.map((item) => item.nome)).toEqual([
+        'Prime View',
+        'Upside Square',
+        'Horizon',
+        'Brumadinho 165',
+      ]);
+    });
+
+    it('matches Prime View, Upside Square, and Horizon for 1 quarto and excludes Brumadinho 165', () => {
+      const result = filterLancamentos('', 'Todos', LANCAMENTOS, '1 quarto');
+      expect(result.map((item) => item.nome)).toEqual(['Prime View', 'Upside Square', 'Horizon']);
+
+      const summaryResult = filterLancamentos(
+        '',
+        'Todos',
+        LANCAMENTOS.map(toLancamentoListSummary),
+        '1 quarto',
+      );
+      expect(summaryResult.map((item) => item.nome)).toEqual([
+        'Prime View',
+        'Upside Square',
+        'Horizon',
       ]);
     });
 
@@ -146,12 +180,28 @@ describe('lancamentos.data helpers', () => {
       expect(scores).toEqual([...scores].sort((a, b) => b - a));
     });
 
-    it('excludes non-matching launches for Sair do aluguel and Dar um upgrade', () => {
+    it('returns residential launches for Sair do aluguel, excludes Brumadinho 165, and preserves Dar um upgrade', () => {
       const aluguel = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Sair do aluguel');
-      expect(aluguel.length).toBeLessThan(LANCAMENTOS.length);
+      expect(aluguel.map((item) => item.slug)).toEqual(['horizon', 'prime-view']);
+      expect(aluguel.some((item) => item.slug === 'brumadinho-165')).toBe(false);
       expect(aluguel.every((item) => matchesLancamentoForObjetivo(item, 'Sair do aluguel'))).toBe(
         true,
       );
+
+      const aluguelSummaries = filterLancamentos(
+        '',
+        'Todos',
+        LANCAMENTOS.map(toLancamentoListSummary),
+        'Todas',
+        'Sair do aluguel',
+      );
+      expect(aluguelSummaries.map((item) => item.slug)).toEqual(['horizon', 'prime-view']);
+      const aluguelMinScore = getObjetivoMinScore('Sair do aluguel');
+      const aluguelScores = aluguelSummaries.map((item) =>
+        scoreLancamentoForObjetivo(item, 'Sair do aluguel'),
+      );
+      expect(aluguelScores.every((score) => score >= aluguelMinScore)).toBe(true);
+      expect(aluguelScores).toEqual([...aluguelScores].sort((a, b) => b - a));
 
       const upgrade = filterLancamentos('', 'Todos', LANCAMENTOS, 'Todas', 'Dar um upgrade');
       expect(upgrade.length).toBeGreaterThan(0);
@@ -160,6 +210,75 @@ describe('lancamentos.data helpers', () => {
         true,
       );
       expect(upgrade.some((item) => item.slug === 'brumadinho-165')).toBe(false);
+    });
+
+    it('carries structured goal metadata and derived typologies in toLancamentoListSummary without copying plantas', () => {
+      const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+      const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+
+      const primeViewSummary = toLancamentoListSummary(primeView);
+      expect(primeViewSummary.tipologiasDisponiveis).toEqual([
+        '1 quarto',
+        '2 quartos',
+        'Garden',
+        'Cobertura',
+      ]);
+      expect(primeViewSummary.objetivosElegiveis).toEqual(['Sair do aluguel', 'Dar um upgrade']);
+      expect(primeViewSummary.financiamentoResidencial).toBe(true);
+      expect('plantas' in primeViewSummary).toBe(false);
+
+      const brumadinhoSummary = toLancamentoListSummary(brumadinho);
+      expect(brumadinhoSummary.tipologiasDisponiveis).toEqual(['Studio']);
+      expect(brumadinhoSummary.objetivosElegiveis).toEqual(['Investir']);
+      expect(brumadinhoSummary.financiamentoResidencial).toBe(false);
+
+      expect(
+        deriveAvailableTipologias({
+          quartos: '1 e 2 quartos com suíte',
+          tipologias: 'Tipo e Garden',
+          plantas: [],
+        }),
+      ).toEqual(['1 quarto', '2 quartos', 'Garden']);
+    });
+
+    it('remains backward-compatible with partial LancamentoListSummary objects lacking derived metadata', () => {
+      const legacyResidential: LancamentoListSummary = {
+        slug: 'legacy-residencial',
+        nome: 'Legacy Residencial',
+        bairro: 'Estoril',
+        cidade: 'Belo Horizonte',
+        badge: 'Lançamento',
+        tags: ['Lazer completo'],
+        quartos: '2 quartos com suíte',
+        metragem: '55 m²',
+        tipologias: 'Tipo',
+        vagas: '1 vaga',
+        precoAPartirDe: 460_000,
+        entradaMinima: 30_000,
+        resumo: 'Residencial compacto.',
+        imagem: '/images/example.webp',
+        imagemWidth: 640,
+        imagemHeight: 400,
+        imagemAlt: 'Legacy Residencial',
+        diferenciais: [],
+      };
+      const legacyInvestorStudio: LancamentoListSummary = {
+        ...legacyResidential,
+        slug: 'legacy-studio',
+        nome: 'Legacy Studio',
+        quartos: 'Studios compactos',
+        tipologias: 'Studio',
+        precoAPartirDe: 310_000,
+        entradaMinima: undefined,
+      };
+
+      expect(matchesLancamentoForObjetivo(legacyResidential, 'Sair do aluguel')).toBe(true);
+      expect(matchesLancamentoForObjetivo(legacyInvestorStudio, 'Sair do aluguel')).toBe(false);
+      expect(
+        filterLancamentos('', 'Todos', [legacyResidential, legacyInvestorStudio], 'Studio').map(
+          (item) => item.slug,
+        ),
+      ).toEqual(['legacy-studio']);
     });
 
     it('treats unknown or empty objetivo values as inactive and keeps the full catalog', () => {

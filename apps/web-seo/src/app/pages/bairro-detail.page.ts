@@ -3,13 +3,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   computed,
   effect,
   inject,
   input,
-  linkedSignal,
-  viewChildren,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BairroDetailSkeletonComponent } from '../components/bairros/bairro-detail-skeleton.component';
@@ -18,6 +15,10 @@ import { FooterComponent } from '../components/layout/footer.component';
 import { NavbarComponent } from '../components/layout/navbar.component';
 import { ErrorStateComponent } from '../components/shared/error-state.component';
 import {
+  FaqAccordionComponent,
+  type FaqAccordionItem,
+} from '../components/shared/faq-accordion.component';
+import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
@@ -25,11 +26,11 @@ import { SectionHandoffComponent } from '../components/shared/section-handoff.co
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
 import { type BairroListSummary } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
+import { matchBairroLaunches } from '../core/bairros.utils';
 import { type LancamentoListSummary } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
 import { SeoService } from '../core/seo.service';
 import { UtmService } from '../core/utm.service';
-import { normalizeSearchText } from '../core/format.utils';
 import { NotFoundPageComponent } from './not-found.page';
 
 interface EditorialPillar {
@@ -47,6 +48,7 @@ interface EditorialPillar {
     NotFoundPageComponent,
     BairroDetailSkeletonComponent,
     ErrorStateComponent,
+    FaqAccordionComponent,
     LaunchCardComponent,
     NextJourneyComponent,
     SectionHandoffComponent,
@@ -168,7 +170,6 @@ interface EditorialPillar {
                       />
                       <a
                         routerLink="/lancamentos"
-                        [queryParams]="heroCatalogQueryParams()"
                         class="terraco-link-editorial inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal text-ink-muted hover:text-ink focus-visible:text-ink sm:min-h-[40px]"
                       >
                         <span>Abrir no catálogo completo</span>
@@ -322,11 +323,38 @@ interface EditorialPillar {
                   <div class="mt-8 space-y-6">
                     @if (nearbyLaunches().length > 0) {
                       <div class="space-y-5">
-                        <h3
-                          class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                        <div
+                          class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6"
                         >
-                          A poucos minutos do {{ current.nome }}
-                        </h3>
+                          <h3
+                            class="font-display text-[1.25rem] font-medium not-italic leading-[1.25] tracking-[-0.015em] text-ink"
+                          >
+                            A poucos minutos do {{ current.nome }}
+                          </h3>
+
+                          @if (targetNearbyBairro(); as nearbyBairro) {
+                            <a
+                              routerLink="/lancamentos"
+                              [queryParams]="{ bairro: nearbyBairro }"
+                              class="terraco-link-editorial inline-flex min-h-[44px] w-fit shrink-0 items-center gap-1.5 text-[14px] font-medium text-ink hover:text-brand focus-visible:text-brand sm:min-h-[40px]"
+                            >
+                              <span>Ver lançamentos no {{ nearbyBairro }}</span>
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                class="terraco-link-arrow h-4 w-4 shrink-0"
+                              >
+                                <path d="M4.5 10h11" />
+                                <path d="m11 5.5 4.5 4.5-4.5 4.5" />
+                              </svg>
+                            </a>
+                          }
+                        </div>
 
                         <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
                           @for (launch of nearbyLaunches(); track launch.slug) {
@@ -450,58 +478,12 @@ interface EditorialPillar {
                     Perguntas frequentes sobre {{ current.nome }}
                   </h2>
 
-                  <div class="terraco-m3-accordion-group mt-6 sm:mt-8">
-                    @for (faq of current.faqs; track faq.pergunta; let i = $index) {
-                      @let isOpen = expandedFaqIndex() === i;
-                      <div class="terraco-m3-accordion-item" [attr.data-expanded]="isOpen">
-                        <h3 class="font-sans">
-                          <button
-                            #faqTrigger
-                            type="button"
-                            [id]="'faq-trigger-' + current.slug + '-' + i"
-                            [attr.aria-expanded]="isOpen"
-                            [attr.aria-controls]="'faq-panel-' + current.slug + '-' + i"
-                            (click)="toggleFaq(i)"
-                            (keydown)="onFaqKeydown($event, i, current.faqs.length)"
-                            class="flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-[1.45] text-ink transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-offset-[-2px]"
-                          >
-                            <span>{{ faq.pergunta }}</span>
-                            <span aria-hidden="true" class="terraco-m3-accordion-icon">
-                              <svg
-                                viewBox="0 0 20 20"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.85"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                class="terraco-m3-accordion-chevron h-4 w-4"
-                              >
-                                <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                              </svg>
-                            </span>
-                          </button>
-                        </h3>
-
-                        <div
-                          role="region"
-                          [id]="'faq-panel-' + current.slug + '-' + i"
-                          [attr.aria-labelledby]="'faq-trigger-' + current.slug + '-' + i"
-                          [attr.inert]="isOpen ? null : true"
-                          class="terraco-m3-accordion-panel"
-                        >
-                          <div class="terraco-m3-accordion-body">
-                            <div class="px-5 pb-5">
-                              <p
-                                class="border-t border-border-subtle/70 pt-3.5 text-[14px] font-normal leading-[1.65] text-ink-muted sm:text-[15px]"
-                              >
-                                {{ faq.resposta }}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    }
-                  </div>
+                  <app-faq-accordion
+                    [items]="faqItems()"
+                    [triggerIdPrefix]="'faq-trigger-' + current.slug"
+                    [panelIdPrefix]="'faq-panel-' + current.slug"
+                    [resetKey]="slug()"
+                  />
                 </div>
 
                 <div class="mt-12 border-t border-border-subtle pt-10 sm:mt-14">
@@ -606,48 +588,25 @@ export class BairroDetailPageComponent {
     ];
   });
 
-  readonly matchingLaunches = computed<LancamentoListSummary[]>(() => {
+  private readonly launchMatches = computed(() => {
     const current = this.bairro();
-    if (!current) {
-      return [];
-    }
-    const allowed = new Set(current.matchBairros.map(normalizeSearchText));
-    return this.lancamentosService
-      .lancamentos()
-      .filter((launch) => allowed.has(normalizeSearchText(launch.bairro)));
+    return current ? matchBairroLaunches(current, this.lancamentosService.lancamentos()) : null;
   });
 
-  readonly nearbyLaunches = computed<LancamentoListSummary[]>(() => {
-    const current = this.bairro();
-    if (!current?.nearbyBairros?.length) {
-      return [];
-    }
-    const nearby = new Set(current.nearbyBairros.map(normalizeSearchText));
-    return this.lancamentosService
-      .lancamentos()
-      .filter((launch) => nearby.has(normalizeSearchText(launch.bairro)));
-  });
+  readonly matchingLaunches = computed<LancamentoListSummary[]>(
+    () => this.launchMatches()?.directMatches ?? [],
+  );
 
-  readonly heroCatalogQueryParams = computed<Record<string, string> | null>(() => {
-    const current = this.bairro();
-    if (!current) {
+  readonly nearbyLaunches = computed<LancamentoListSummary[]>(
+    () => this.launchMatches()?.nearbyMatches ?? [],
+  );
+
+  readonly targetNearbyBairro = computed<string | null>(() => {
+    const matches = this.launchMatches();
+    if (!matches?.nearbyMatches.length) {
       return null;
     }
-    if (this.matchingLaunches().length > 0) {
-      return { bairro: current.nome };
-    }
-    const nearbyLaunches = this.nearbyLaunches();
-    if (nearbyLaunches.length > 0) {
-      const activeNearbyBairros = new Set(
-        nearbyLaunches.map((launch) => normalizeSearchText(launch.bairro)),
-      );
-      const firstActiveNearby = current.nearbyBairros?.find((name) =>
-        activeNearbyBairros.has(normalizeSearchText(name)),
-      );
-      const targetBairro = firstActiveNearby ?? nearbyLaunches[0]?.bairro;
-      return targetBairro ? { bairro: targetBairro } : null;
-    }
-    return null;
+    return matches.firstActiveNearby ?? matches.nearbyMatches[0]?.bairro ?? null;
   });
 
   readonly otherBairros = computed<BairroListSummary[]>(() => {
@@ -693,12 +652,16 @@ export class BairroDetailPageComponent {
     return list;
   });
 
-  readonly expandedFaqIndex = linkedSignal<string, number | null>({
-    source: this.slug,
-    computation: () => null,
+  readonly faqItems = computed<readonly FaqAccordionItem[]>(() => {
+    const current = this.bairro();
+    if (!current) {
+      return [];
+    }
+    return current.faqs.map((faq) => ({
+      question: faq.pergunta,
+      answer: faq.resposta,
+    }));
   });
-
-  private readonly faqTriggers = viewChildren<ElementRef<HTMLButtonElement>>('faqTrigger');
 
   constructor() {
     effect(() => {
@@ -720,28 +683,6 @@ export class BairroDetailPageComponent {
     const currentSlug = this.slug();
     if (currentSlug) {
       void this.bairrosService.loadBySlug(currentSlug);
-    }
-  }
-
-  toggleFaq(index: number): void {
-    this.expandedFaqIndex.update((current) => (current === index ? null : index));
-  }
-
-  onFaqKeydown(event: KeyboardEvent, index: number, total: number): void {
-    if (total <= 1) return;
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowDown') {
-      nextIndex = (index + 1) % total;
-    } else if (event.key === 'ArrowUp') {
-      nextIndex = (index - 1 + total) % total;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = total - 1;
-    }
-    if (nextIndex !== null) {
-      event.preventDefault();
-      this.faqTriggers()[nextIndex]?.nativeElement.focus();
     }
   }
 }

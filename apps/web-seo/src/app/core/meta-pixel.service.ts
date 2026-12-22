@@ -1,14 +1,11 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { DestroyRef, Injectable, PLATFORM_ID, effect, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs';
-import { ConsentService } from './consent.service';
+import { DestroyRef, Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { ANALYTICS_CONFIG } from './site.config';
+import { TrackingLifecycleHandle, createConsentGatedTrackingLifecycle } from './tracking-lifecycle';
 
 const META_PIXEL_SCRIPT_ID = 'terraco-meta-pixel-js';
 const META_PIXEL_SCRIPT_URL = 'https://connect.facebook.net/en_US/fbevents.js';
-const PRODUCTION_HOSTNAMES = new Set(['meuterraco.com.br', 'www.meuterraco.com.br']);
 const WHATSAPP_URL_PREFIX = 'https://wa.me/';
 
 interface FbqFn {
@@ -49,18 +46,33 @@ export class MetaPixelService {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
-  private readonly consentService = inject(ConsentService);
   private readonly analyticsConfig = inject(ANALYTICS_CONFIG);
 
-  private readonly isBrowser = isPlatformBrowser(this.platformId);
-
-  private isActive = false;
-  private isInitialized = false;
-  private isScriptInjected = false;
-  private pendingPageViewTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly lifecycle: TrackingLifecycleHandle;
 
   constructor() {
-    if (!this.isBrowser) {
+    this.lifecycle = createConsentGatedTrackingLifecycle<MetaPixelWindow>({
+      getTrackingId: () => this.analyticsConfig.metaPixelId,
+      testFlag: '__TERRACO_ENABLE_META_PIXEL_FOR_TEST__',
+      scriptId: META_PIXEL_SCRIPT_ID,
+      getScriptUrl: () => META_PIXEL_SCRIPT_URL,
+      onActivate: ({ trackingId, windowRef, isFirstActivation }) => {
+        const fbq = this.ensureFbqStub(windowRef);
+        fbq('consent', 'grant');
+
+        if (isFirstActivation) {
+          fbq('init', trackingId);
+        }
+      },
+      onRevoke: (windowRef) => {
+        windowRef.fbq?.('consent', 'revoke');
+      },
+      onPageView: ({ windowRef }) => {
+        windowRef.fbq?.('track', 'PageView');
+      },
+    });
+
+    if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
@@ -70,102 +82,11 @@ export class MetaPixelService {
     this.document.addEventListener('click', onDocumentClick, { capture: true });
 
     this.destroyRef.onDestroy(() => {
-      this.clearPendingPageView();
       this.document.removeEventListener('click', onDocumentClick, { capture: true });
     });
-
-    effect(() => {
-      const status = this.consentService.status();
-      if (status === 'accepted') {
-        if (!this.isActive) {
-          this.activatePixel();
-        }
-      } else if (this.isActive) {
-        this.deactivatePixel();
-      }
-    });
-
-    this.router.events
-      .pipe(
-        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => {
-        if (this.isActive) {
-          this.schedulePageView();
-        }
-      });
   }
 
-  private getPixelId(): string | null {
-    const raw = this.analyticsConfig.metaPixelId?.trim();
-    return raw ? raw : null;
-  }
-
-  private isPixelAllowed(): boolean {
-    if (!this.isBrowser) {
-      return false;
-    }
-
-    if (!this.getPixelId()) {
-      return false;
-    }
-
-    const win = this.document.defaultView as MetaPixelWindow | null;
-    if (!win) {
-      return false;
-    }
-
-    if (win.__TERRACO_ENABLE_META_PIXEL_FOR_TEST__ === true) {
-      return true;
-    }
-
-    return PRODUCTION_HOSTNAMES.has(win.location.hostname);
-  }
-
-  private activatePixel(): void {
-    const pixelId = this.getPixelId();
-    if (!pixelId || !this.isPixelAllowed()) {
-      return;
-    }
-
-    const fbq = this.ensureFbqStub();
-    if (!fbq) {
-      return;
-    }
-
-    this.isActive = true;
-
-    fbq('consent', 'grant');
-
-    if (!this.isInitialized) {
-      fbq('init', pixelId);
-      this.isInitialized = true;
-    }
-
-    this.injectPixelScript();
-
-    if (this.router.navigated) {
-      this.schedulePageView();
-    }
-  }
-
-  private deactivatePixel(): void {
-    this.isActive = false;
-    this.clearPendingPageView();
-
-    const win = this.document.defaultView as MetaPixelWindow | null;
-    if (win?.fbq) {
-      win.fbq('consent', 'revoke');
-    }
-  }
-
-  private ensureFbqStub(): FbqFn | null {
-    const win = this.document.defaultView as MetaPixelWindow | null;
-    if (!win) {
-      return null;
-    }
-
+  private ensureFbqStub(win: MetaPixelWindow): FbqFn {
     if (typeof win.fbq === 'function') {
       return win.fbq;
     }
@@ -190,52 +111,8 @@ export class MetaPixelService {
     return fbqStub;
   }
 
-  private injectPixelScript(): void {
-    if (this.isScriptInjected || this.document.getElementById(META_PIXEL_SCRIPT_ID)) {
-      this.isScriptInjected = true;
-      return;
-    }
-
-    const script = this.document.createElement('script');
-    script.id = META_PIXEL_SCRIPT_ID;
-    script.async = true;
-    script.src = META_PIXEL_SCRIPT_URL;
-    script.onerror = () => {
-      // Silently ignore script load failures (e.g. ad blockers or offline mode).
-    };
-
-    this.document.head.appendChild(script);
-    this.isScriptInjected = true;
-  }
-
-  private schedulePageView(): void {
-    this.clearPendingPageView();
-
-    this.pendingPageViewTimer = setTimeout(() => {
-      this.pendingPageViewTimer = null;
-
-      if (!this.isActive || !this.isPixelAllowed()) {
-        return;
-      }
-
-      const win = this.document.defaultView as MetaPixelWindow | null;
-      if (!win?.fbq) {
-        return;
-      }
-
-      win.fbq('track', 'PageView');
-    }, 0);
-  }
-
-  private clearPendingPageView(): void {
-    if (this.pendingPageViewTimer !== null) {
-      clearTimeout(this.pendingPageViewTimer);
-      this.pendingPageViewTimer = null;
-    }
-  }
-
   private handleDocumentClick(event: MouseEvent): void {
-    if (!this.isActive || !this.isPixelAllowed()) {
+    if (!this.lifecycle.isActive() || !this.lifecycle.isAllowed()) {
       return;
     }
 

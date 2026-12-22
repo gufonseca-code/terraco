@@ -157,7 +157,7 @@ describe('PrimeViewLandingComponent', () => {
     expect(heroButtons[0].getAttribute('aria-label')?.startsWith(visibleText)).toBe(true);
   });
 
-  it('renders compact hero notice, prior-reference price label, and payment conditions banner for expired Upside Square table', async () => {
+  it('renders a single compact hero status notice and prior-reference price label for expired Upside Square table', async () => {
     const upsideSquare = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
     fixture.componentRef.setInput('item', upsideSquare);
     await fixture.whenStable();
@@ -166,6 +166,11 @@ describe('PrimeViewLandingComponent', () => {
     expect(priceMetric?.label).toBe('A partir de (ref. anterior)');
     expect(priceMetric?.highlight).toBe(false);
     expect(priceMetric?.muted).toBe(true);
+
+    const statusNotices = fixture.nativeElement.querySelectorAll(
+      'app-expired-table-notice [role="status"]',
+    ) as NodeListOf<HTMLElement>;
+    expect(statusNotices.length).toBe(1);
 
     const heroNotice = fixture.nativeElement.querySelector(
       '[data-testid="hero-expired-table-notice"]',
@@ -180,6 +185,9 @@ describe('PrimeViewLandingComponent', () => {
     ) as HTMLAnchorElement | null;
     expect(heroWhatsapp?.href).toContain('wa.me/');
     expect(new URL(heroWhatsapp!.href).searchParams.get('text')).toContain('30/11/2026');
+
+    const plantasSection = fixture.nativeElement.querySelector('#plantas') as HTMLElement | null;
+    expect(plantasSection?.querySelectorAll('[role="status"]').length ?? 0).toBe(0);
   });
 
   it('renders no expiration notices and preserves A partir de label for launches with valid future tables', async () => {

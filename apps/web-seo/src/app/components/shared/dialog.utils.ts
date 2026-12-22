@@ -7,6 +7,11 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+export interface DialogBackdropDismissHandlers {
+  onPointerDown(event: PointerEvent): void;
+  onPointerUp(event: PointerEvent): void;
+}
+
 /**
  * Feature-detects native `<dialog closedby="...">` support so callers only run
  * the pointerdown/pointerup light-dismiss fallback when native support is absent.
@@ -28,6 +33,40 @@ export function isPointerOutsideElement(event: PointerEvent, element: HTMLElemen
     event.clientY < rect.top ||
     event.clientY > rect.bottom
   );
+}
+
+/**
+ * Creates stateful `pointerdown`/`pointerup` handlers that replicate
+ * `<dialog closedby="any">` light-dismiss behavior when native `closedBy`
+ * support is absent, ignoring drags that start or end inside the dialog.
+ */
+export function createDialogBackdropDismissHandlers(
+  getDialog: () => HTMLDialogElement | null | undefined,
+  onDismiss: () => void,
+): DialogBackdropDismissHandlers {
+  let pressedOutsideDialog = false;
+
+  return {
+    onPointerDown(event: PointerEvent): void {
+      if (supportsDialogClosedBy()) {
+        return;
+      }
+      const dialog = getDialog();
+      pressedOutsideDialog = !!dialog && isPointerOutsideElement(event, dialog);
+    },
+    onPointerUp(event: PointerEvent): void {
+      if (supportsDialogClosedBy()) {
+        return;
+      }
+      const dialog = getDialog();
+      const shouldDismiss =
+        pressedOutsideDialog && !!dialog && isPointerOutsideElement(event, dialog);
+      pressedOutsideDialog = false;
+      if (shouldDismiss) {
+        onDismiss();
+      }
+    },
+  };
 }
 
 /**
