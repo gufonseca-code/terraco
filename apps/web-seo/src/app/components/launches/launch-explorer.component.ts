@@ -7,7 +7,6 @@ import {
   inject,
   signal,
   viewChild,
-  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -33,6 +32,10 @@ import {
   normalizeSearchText,
   resolveCanonicalTipologiaFilter,
 } from '../../core';
+import {
+  M3FilterDropdownComponent,
+  type M3FilterDropdownOption,
+} from '../shared/m3-filter-dropdown.component';
 import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
 import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
 import {
@@ -40,7 +43,6 @@ import {
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
-import { CatalogDropdownComponent, type CatalogDropdownOption } from './catalog-dropdown.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -76,23 +78,15 @@ function resolveKnownNeighborhood(
 
 type DropdownMenuKey = 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' | 'sort';
 
-const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
-  neighborhood: 'bairro-filter-listbox',
-  tipologia: 'tipologia-filter-listbox',
-  priceTier: 'faixa-filter-listbox',
-  objetivo: 'objetivo-filter-listbox',
-  sort: 'ordem-sort-listbox',
-};
-
 @Component({
   selector: 'app-launch-explorer',
   imports: [
     RouterLink,
-    CatalogDropdownComponent,
     LaunchCardComponent,
     LaunchCardSkeletonComponent,
     M3ButtonDirective,
     M3ChipDirective,
+    M3FilterDropdownComponent,
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
@@ -100,7 +94,6 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'onDocumentEscape()',
   },
   template: `
     <section
@@ -160,7 +153,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
 
                 <div #filtersContainerRef class="flex flex-wrap items-center gap-2">
                   @if (quickNeighborhoods().length > 0 || hasActiveNeighborhood()) {
-                    <app-catalog-dropdown
+                    <app-m3-filter-dropdown
                       listboxId="bairro-filter-listbox"
                       listboxAriaLabel="Filtrar por bairro"
                       [triggerLabel]="selectedNeighborhoodLabel()"
@@ -173,7 +166,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                     />
                   }
 
-                  <app-catalog-dropdown
+                  <app-m3-filter-dropdown
                     listboxId="tipologia-filter-listbox"
                     listboxAriaLabel="Filtrar por tipologia"
                     [triggerLabel]="selectedTipologiaLabel()"
@@ -185,7 +178,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                     (valueSelected)="selectTipologiaOption($event)"
                   />
 
-                  <app-catalog-dropdown
+                  <app-m3-filter-dropdown
                     listboxId="faixa-filter-listbox"
                     listboxAriaLabel="Filtrar por faixa de valor"
                     [triggerLabel]="selectedPriceTierLabel()"
@@ -198,7 +191,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                     (valueSelected)="selectPriceTierOption($event)"
                   />
 
-                  <app-catalog-dropdown
+                  <app-m3-filter-dropdown
                     listboxId="objetivo-filter-listbox"
                     listboxAriaLabel="Filtrar por objetivo"
                     [triggerLabel]="selectedObjetivoLabel()"
@@ -267,7 +260,7 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
                 </div>
 
                 <div #sortContainerRef class="self-start sm:self-auto">
-                  <app-catalog-dropdown
+                  <app-m3-filter-dropdown
                     listboxId="ordem-sort-listbox"
                     listboxAriaLabel="Ordenar lançamentos"
                     [triggerLabel]="selectedSortLabel()"
@@ -542,7 +535,7 @@ export class LaunchExplorerComponent {
   readonly neighborhoodMenuOpen = this.createMenuOpenSignal('neighborhood');
   readonly tipologiaMenuOpen = this.createMenuOpenSignal('tipologia');
 
-  readonly objetivoDropdownOptions: readonly CatalogDropdownOption[] = [
+  readonly objetivoDropdownOptions: readonly M3FilterDropdownOption[] = [
     { value: 'Todos', label: 'Todos os objetivos' },
     ...this.objetivoOptions.map((objetivo) => ({ value: objetivo, label: objetivo })),
   ];
@@ -557,9 +550,9 @@ export class LaunchExplorerComponent {
     return current.length > 0 && current !== 'Todas';
   });
 
-  readonly visibleNeighborhoodOptions = computed<readonly CatalogDropdownOption[]>(() => {
+  readonly visibleNeighborhoodOptions = computed<readonly M3FilterDropdownOption[]>(() => {
     const quick = this.quickNeighborhoods();
-    const options: CatalogDropdownOption[] = [{ value: 'Todos', label: 'Todos os bairros' }];
+    const options: M3FilterDropdownOption[] = [{ value: 'Todos', label: 'Todos os bairros' }];
 
     if (this.hasActiveNeighborhood()) {
       const activeQuick = quick.find((bairro) => this.isNeighborhoodActive(bairro));
@@ -583,8 +576,8 @@ export class LaunchExplorerComponent {
     return options;
   });
 
-  readonly visibleTipologiaOptions = computed<readonly CatalogDropdownOption[]>(() => {
-    const options: CatalogDropdownOption[] = [{ value: 'Todas', label: 'Todas as tipologias' }];
+  readonly visibleTipologiaOptions = computed<readonly M3FilterDropdownOption[]>(() => {
+    const options: M3FilterDropdownOption[] = [{ value: 'Todas', label: 'Todas as tipologias' }];
 
     const active = this.tipologiaFilter().trim();
     const normalizedActive = normalizeSearchText(active);
@@ -762,7 +755,6 @@ export class LaunchExplorerComponent {
   private readonly searchBarRef = viewChild<M3SearchBarComponent>('searchBarRef');
   private readonly filtersContainerRef = viewChild<ElementRef<HTMLElement>>('filtersContainerRef');
   private readonly sortContainerRef = viewChild<ElementRef<HTMLElement>>('sortContainerRef');
-  private readonly dropdowns = viewChildren(CatalogDropdownComponent);
 
   constructor() {
     // Sync query params on subscription (emits synchronously for SSR/prerendered HTML)
@@ -850,16 +842,6 @@ export class LaunchExplorerComponent {
     }
   }
 
-  onDocumentEscape(): void {
-    const openMenu = this.openMenu();
-    if (!openMenu) {
-      return;
-    }
-
-    this.closeMenus();
-    this.restoreTriggerFocus(openMenu);
-  }
-
   closeMenus(): void {
     this.openMenu.set(null);
   }
@@ -877,13 +859,6 @@ export class LaunchExplorerComponent {
       update,
       asReadonly: () => read,
     }) as WritableSignal<boolean>;
-  }
-
-  private restoreTriggerFocus(menu: DropdownMenuKey): void {
-    const listboxId = DROPDOWN_LISTBOX_IDS[menu];
-    this.dropdowns()
-      .find((dropdown) => dropdown.listboxId() === listboxId)
-      ?.focusTrigger();
   }
 
   onDocumentClick(event: Event): void {
@@ -921,31 +896,26 @@ export class LaunchExplorerComponent {
   selectNeighborhoodOption(bairro: string): void {
     this.closeMenus();
     this.selectNeighborhood(bairro);
-    this.restoreTriggerFocus('neighborhood');
   }
 
   selectTipologiaOption(tipologia: string): void {
     this.closeMenus();
     this.selectTipologia(tipologia);
-    this.restoreTriggerFocus('tipologia');
   }
 
   selectPriceTierOption(priceTier: string): void {
     this.closeMenus();
     this.selectPriceTier(priceTier);
-    this.restoreTriggerFocus('priceTier');
   }
 
   selectObjetivoOption(objetivo: string): void {
     this.closeMenus();
     this.selectObjetivo(objetivo === 'Todos' ? null : objetivo);
-    this.restoreTriggerFocus('objetivo');
   }
 
   selectSortOption(order: string): void {
     this.closeMenus();
     this.selectSortOrder(order);
-    this.restoreTriggerFocus('sort');
   }
 
   navigateToLaunch(slug: string): void {

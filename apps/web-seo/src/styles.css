@@ -866,7 +866,7 @@ blockquote {
   box-shadow: none;
 }
 
-/* M3 Expressive: Dropdown Triggers (física via .terraco-btn; cores via utilitários Tailwind) */
+/* M3 Expressive: Dropdown Triggers (shape morphing e física dedicados; cores via utilitários Tailwind) */
 .terraco-dropdown-chevron {
   will-change: transform;
   transition: transform var(--duration-spring-fast) var(--ease-expressive);
