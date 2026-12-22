@@ -2,7 +2,13 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-import { FavoritesService, STORAGE_KEY } from '../../core';
+import {
+  FavoritesService,
+  SITE_CONTACT_CHANNELS,
+  STORAGE_KEY,
+  UtmService,
+  buildWhatsAppUrl,
+} from '../../core';
 import { NavbarLinksComponent } from './navbar-links.component';
 
 describe('NavbarLinksComponent', () => {
@@ -378,5 +384,46 @@ describe('NavbarLinksComponent', () => {
       mainEl.remove();
       window.matchMedia = originalMatchMedia;
     }
+  });
+
+  it('renders desktop and mobile Contato links with the WhatsApp URL built from SITE_CONTACT_CHANNELS.whatsapp.defaultMessage', async () => {
+    const utmService = TestBed.inject(UtmService);
+    const nav = fixture.nativeElement.querySelector('[data-testid="site-navbar"]') as HTMLElement;
+    const toggleBtn = fixture.nativeElement.querySelector(
+      'button.terraco-nav-menu-trigger',
+    ) as HTMLButtonElement;
+    const dialog = fixture.nativeElement.querySelector('#navbar-mobile-sheet') as HTMLDialogElement;
+
+    toggleBtn.click();
+    await fixture.whenStable();
+
+    const findContatoLink = (container: ParentNode): HTMLAnchorElement | undefined =>
+      Array.from(container.querySelectorAll('a')).find(
+        (link) => link.textContent?.trim() === 'Contato',
+      );
+
+    const desktopContato = findContatoLink(nav);
+    const mobileContato = findContatoLink(dialog);
+    const expectedDefaultHref = buildWhatsAppUrl(SITE_CONTACT_CHANNELS.whatsapp.defaultMessage);
+
+    expect(desktopContato).toBeDefined();
+    expect(mobileContato).toBeDefined();
+    expect(desktopContato?.getAttribute('href')).toBe(expectedDefaultHref);
+    expect(mobileContato?.getAttribute('href')).toBe(expectedDefaultHref);
+
+    const utmParams = {
+      utmSource: 'google',
+      utmMedium: 'cpc',
+      utmCampaign: 'lancamentos-bh',
+    };
+    utmService.utm.set(utmParams);
+    await fixture.whenStable();
+
+    const expectedUtmHref = buildWhatsAppUrl(
+      SITE_CONTACT_CHANNELS.whatsapp.defaultMessage,
+      utmParams,
+    );
+    expect(desktopContato?.getAttribute('href')).toBe(expectedUtmHref);
+    expect(mobileContato?.getAttribute('href')).toBe(expectedUtmHref);
   });
 });
