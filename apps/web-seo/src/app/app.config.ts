@@ -27,6 +27,7 @@ import { AnalyticsService } from './core/analytics.service';
 import { MetaPixelService } from './core/meta-pixel.service';
 import { NavigationErrorService } from './core/navigation-error.service';
 import { provideTerracoWebMcpTools } from './core/webmcp.providers';
+import { ViewTransitionStateService } from './components/shared/view-transition.directive';
 
 function serializeRouteTreeWithoutFragment(snapshot: ActivatedRouteSnapshot): string {
   const segments = snapshot.url
@@ -90,7 +91,11 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withViewTransitions({
-        onViewTransitionCreated: handleViewTransitionCreated,
+        skipInitialTransition: true,
+        onViewTransitionCreated: (info) => {
+          handleViewTransitionCreated(info);
+          inject(ViewTransitionStateService).trackTransition(info.transition);
+        },
       }),
       withComponentInputBinding(),
       withInMemoryScrolling({

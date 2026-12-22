@@ -6,7 +6,10 @@ import { FavoriteButtonComponent } from '../launches/favorite-button.component';
 import { resolveLaunchThirdSpec } from '../launches/launch-card.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { M3ChipDirective } from '../shared/m3-tactile.directives';
-import { ViewTransitionDirective } from '../shared/view-transition.directive';
+import {
+  ViewTransitionDirective,
+  ViewTransitionStateService,
+} from '../shared/view-transition.directive';
 import { HeroSearchFormComponent } from './hero-search-form.component';
 
 @Component({
@@ -34,7 +37,6 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
             <div class="terraco-reveal space-y-3 sm:space-y-4">
               <h1
                 id="hero-heading"
-                appViewTransition="page-heading"
                 class="max-w-[29rem] font-display text-[clamp(2rem,4.2vw,3.125rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink text-balance"
               >
                 Seu próximo canto, sem burocracia.
@@ -106,6 +108,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
               >
                 <a
                   [routerLink]="['/lancamentos', lead.slug]"
+                  (pointerdown)="activateLeadTransition(lead.slug, $event)"
+                  (keydown.enter)="activateLeadTransition(lead.slug, $event)"
                   class="relative z-[1] block h-full w-full overflow-hidden rounded-[24px]"
                   [attr.aria-label]="'Conhecer ' + lead.nome"
                 >
@@ -121,6 +125,9 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                     fill
                     priority
                     fetchpriority="high"
+                    appViewTransition="launch-image"
+                    [vtSlug]="lead.slug"
+                    [vtEnabled]="isDesktopViewport()"
                     class="h-full w-full rounded-[24px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
                   />
                 </a>
@@ -154,6 +161,8 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
 
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
+                    (pointerdown)="activateLeadTransition(lead.slug, $event)"
+                    (keydown.enter)="activateLeadTransition(lead.slug, $event)"
                     class="terraco-link-editorial group inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[1.35] text-ink hover:text-action-hover focus-visible:text-action-hover"
                   >
                     <span>Conhecer lançamento</span>
@@ -174,10 +183,15 @@ import { HeroSearchFormComponent } from './hero-search-form.component';
                 </div>
 
                 <h2
+                  appViewTransition="launch-title"
+                  [vtSlug]="lead.slug"
+                  [vtEnabled]="isDesktopViewport()"
                   class="font-display text-[1.5rem] font-medium not-italic leading-[1.16] tracking-[-0.02em] text-ink"
                 >
                   <a
                     [routerLink]="['/lancamentos', lead.slug]"
+                    (pointerdown)="activateLeadTransition(lead.slug, $event)"
+                    (keydown.enter)="activateLeadTransition(lead.slug, $event)"
                     class="transition-colors duration-150 hover:text-action-hover"
                   >
                     {{ lead.nome }}
@@ -228,14 +242,27 @@ export class HeroSearchComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly router = inject(Router);
   private readonly lancamentosService = inject(LancamentosService);
+  private readonly viewTransitionState = inject(ViewTransitionStateService);
 
   readonly quickNeighborhoods = QUICK_NEIGHBORHOODS;
+  readonly isDesktopViewport = this.viewTransitionState.isDesktopViewport;
 
   readonly leadLaunch = computed(() => this.lancamentosService.lancamentos()[0] ?? null);
   readonly leadThirdSpec = computed(() => {
     const lead = this.leadLaunch();
     return lead ? resolveLaunchThirdSpec(lead) : null;
   });
+
+  activateLeadTransition(slug: string, event?: Event): void {
+    if (!this.isDesktopViewport()) {
+      return;
+    }
+    const target = event?.target;
+    if (target instanceof Element && target.closest('app-favorite-button')) {
+      return;
+    }
+    this.viewTransitionState.activate(slug);
+  }
 
   scrollToFeatured(event: MouseEvent): void {
     event.preventDefault();

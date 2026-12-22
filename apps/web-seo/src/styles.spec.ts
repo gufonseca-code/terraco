@@ -153,6 +153,35 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
     expect(reducedRootDecls.get('--resize-dur')).toBe('0ms');
   });
 
+  it('applies Material 3 Expressive spring tokens to ::view-transition-group(*) and disables view-transition animations under reduced motion', () => {
+    let vtGroupRule: Rule | undefined;
+    let reducedVtRule: Rule | undefined;
+
+    stylesRoot.walkRules((rule) => {
+      if (rule.selector === '::view-transition-group(*)') {
+        vtGroupRule = rule;
+      }
+      if (
+        rule.selectors.includes('::view-transition-group(*)') &&
+        rule.parent?.type === 'atrule' &&
+        rule.parent.name === 'media' &&
+        rule.parent.params.includes('prefers-reduced-motion: reduce')
+      ) {
+        reducedVtRule = rule;
+      }
+    });
+
+    expect(vtGroupRule).toBeDefined();
+    const vtDecls = getDeclarations(vtGroupRule!);
+    expect(vtDecls.get('animation-duration')?.value).toBe('var(--duration-spring-default)');
+    expect(vtDecls.get('animation-timing-function')?.value).toBe('var(--ease-spring-default)');
+
+    expect(reducedVtRule).toBeDefined();
+    const reducedDecls = getDeclarations(reducedVtRule!);
+    expect(reducedDecls.get('animation')?.value).toBe('none');
+    expect(reducedDecls.get('animation')?.important).toBe(true);
+  });
+
   it('preserves semantic open-state icon transforms under prefers-reduced-motion: reduce while suppressing decorative motion', () => {
     const semanticIcons = [
       '.terraco-dropdown-chevron',
