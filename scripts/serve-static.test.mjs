@@ -5,7 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
-import { createStaticServer, isSafeRedirectLocation, parseRequestTarget } from './serve-static.mjs';
+import {
+  createStaticServer,
+  isSafeRedirectLocation,
+  parseHeadersFile,
+  parseRequestTarget,
+  resolveHeadersForPath,
+} from './serve-static.mjs';
 
 function sendRawRequest(port, requestPath) {
   return new Promise((resolve, reject) => {
@@ -165,5 +171,94 @@ describe('serve-static HTTP trailing-slash redirects', () => {
     const notFoundRes = await sendRawRequest(port, '/nao-existe');
     assert.equal(notFoundRes.statusCode, 404);
     assert.equal(notFoundRes.body, '<h1>Not Found</h1>');
+  });
+});
+
+describe('serve-static Cloudflare _headers semantics', () => {
+  it('evaluates matching rules in UTF-8 byte order and comma-joins duplicate headers when not detached', () => {
+    const rules = parseHeadersFile(`
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Frame-Options: DENY
+  Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60
+`);
+
+    const headers = resolveHeadersForPath(rules, '/main-ABC123.js', 'application/javascript');
+    assert.equal(headers['X-Frame-Options'], 'DENY');
+    assert.equal(
+      headers['Cache-Control'],
+      'public, max-age=0, s-maxage=300, stale-while-revalidate=60, public, max-age=31536000, immutable',
+    );
+  });
+
+  it('honors case-insensitive ! Header-Name detach directives and avoids doubling Content-Type', () => {
+    const rules = parseHeadersFile(`
+/*
+  X-Frame-Options: DENY
+  Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  ! cache-control
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400
+`);
+
+    const headers = resolveHeadersForPath(rules, '/sitemap.xml', 'application/xml; charset=utf-8');
+    assert.equal(headers['X-Frame-Options'], 'DENY');
+    assert.equal(headers['Content-Type'], 'application/xml; charset=utf-8');
+    assert.equal(
+      headers['Cache-Control'],
+      'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+    );
+  });
+
+  it('applies detach and duplicate-joining behavior over HTTP', async () => {
+    const fixtureDir = await mkdtemp(path.join(os.tmpdir(), 'terraco-serve-headers-'));
+    let server;
+    try {
+      await writeFile(path.join(fixtureDir, 'index.html'), '<h1>Home</h1>', 'utf8');
+      await writeFile(path.join(fixtureDir, 'main-123.js'), 'console.log(1);', 'utf8');
+      await writeFile(path.join(fixtureDir, 'styles-123.css'), 'body {}', 'utf8');
+      await writeFile(
+        path.join(fixtureDir, '_headers'),
+        `/*
+  X-Frame-Options: DENY
+  Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=60
+
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+`,
+        'utf8',
+      );
+
+      server = await createStaticServer({ distDir: fixtureDir });
+      await new Promise((resolve) => {
+        server.listen(0, '127.0.0.1', resolve);
+      });
+      const { port } = server.address();
+
+      const jsRes = await sendRawRequest(port, '/main-123.js');
+      assert.equal(jsRes.statusCode, 200);
+      assert.equal(jsRes.headers['x-frame-options'], 'DENY');
+      assert.equal(jsRes.headers['cache-control'], 'public, max-age=31536000, immutable');
+
+      const cssRes = await sendRawRequest(port, '/styles-123.css');
+      assert.equal(cssRes.statusCode, 200);
+      assert.equal(
+        cssRes.headers['cache-control'],
+        'public, max-age=0, s-maxage=300, stale-while-revalidate=60, public, max-age=31536000, immutable',
+      );
+    } finally {
+      if (server) {
+        await new Promise((resolve) => server.close(resolve));
+      }
+      await rm(fixtureDir, { recursive: true, force: true });
+    }
   });
 });
