@@ -61,7 +61,7 @@ test.describe('Instant navigation', () => {
           page.getByTestId('site-navbar').getByRole('link', { name: 'Lançamentos', exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole('combobox', { name: 'Buscar por bairro ou lançamento' }),
+          page.getByRole('combobox', { name: 'Buscar por bairro, lançamento ou tipologia' }),
         ).toBeVisible();
       },
       { baseURL },

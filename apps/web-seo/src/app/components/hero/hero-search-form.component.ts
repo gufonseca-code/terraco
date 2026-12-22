@@ -12,8 +12,8 @@ import { M3SearchBarComponent } from '../shared/m3-search-bar.component';
     <app-m3-search-bar
       inputId="hero-search"
       ariaLabel="Buscar lançamentos"
-      labelText="Buscar por bairro ou lançamento"
-      placeholder="Bairro ou lançamento"
+      labelText="Buscar por bairro, lançamento ou tipologia"
+      placeholder="Bairro, lançamento ou tipologia"
       submitLabel="Explorar"
       submitSuffix="imóveis"
       size="hero"
