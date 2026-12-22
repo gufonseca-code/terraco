@@ -135,7 +135,7 @@ function splitHighlight(
           autocomplete="off"
           aria-autocomplete="list"
           [attr.aria-expanded]="isDropdownVisible()"
-          [attr.aria-controls]="listboxId()"
+          [attr.aria-controls]="isDropdownVisible() ? listboxId() : null"
           [attr.aria-activedescendant]="activeOptionId()"
           enterkeyhint="search"
           [value]="query()"
@@ -189,84 +189,82 @@ function splitHighlight(
         >
           <div [id]="listboxId()" role="listbox" aria-label="Sugestões de busca">
             @if (matchingLaunches().length > 0) {
-              <div role="group" aria-label="Lançamentos">
+              <div role="group" aria-label="Lançamentos" class="flex flex-col gap-1">
                 <p
                   aria-hidden="true"
-                  class="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
+                  class="px-3 pt-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
                 >
                   Lançamentos
                 </p>
 
-                <ul class="space-y-1">
-                  @for (item of matchingLaunches(); track item.slug; let i = $index) {
-                    @let isActive = activeIndex() === i;
-                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
-                    <li
-                      [id]="optionId(i)"
-                      role="option"
-                      [attr.aria-selected]="isActive"
-                      (mousedown)="$event.preventDefault()"
-                      (mouseenter)="setActiveIndex(i)"
-                      (click)="selectSuggestion(item)"
-                      [class]="
-                        isActive
-                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
-                      "
-                    >
-                      <span class="flex min-w-0 items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          [class]="
-                            isActive
-                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
-                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
-                          "
+                @for (item of matchingLaunches(); track item.slug; let i = $index) {
+                  @let isActive = activeIndex() === i;
+                  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
+                  <div
+                    [id]="optionId(i)"
+                    role="option"
+                    [attr.aria-selected]="isActive"
+                    (mousedown)="$event.preventDefault()"
+                    (mouseenter)="setActiveIndex(i)"
+                    (click)="selectSuggestion(item)"
+                    [class]="
+                      isActive
+                        ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                        : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                    "
+                  >
+                    <span class="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        [class]="
+                          isActive
+                            ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
+                            : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#1C1B19] transition-colors duration-150 motion-reduce:transition-none'
+                        "
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="h-4 w-4"
                         >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="h-4 w-4"
-                          >
-                            <path
-                              d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"
-                            />
-                          </svg>
-                        </span>
-
-                        <span class="min-w-0">
-                          <span class="terraco-wrap-text block text-[14px] leading-[1.35]">
-                            @if (item.match) {
-                              <span class="font-medium text-[#1C1B19]">{{ item.prefix }}</span><span
-                                class="font-semibold text-[#C84B1B]"
-                                >{{ item.match }}</span
-                              ><span class="font-medium text-[#1C1B19]">{{ item.suffix }}</span>
-                            } @else {
-                              <span class="font-medium text-[#1C1B19]">{{ item.name }}</span>
-                            }
-                          </span>
-                          <span
-                            class="terraco-wrap-text block text-[12px] leading-[1.3] text-[#5C5852]"
-                          >
-                            {{ item.bairro }}
-                          </span>
-                        </span>
+                          <path
+                            d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"
+                          />
+                        </svg>
                       </span>
 
-                      @if (item.priceLabel) {
-                        <span
-                          class="shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums"
-                        >
-                          {{ item.priceLabel }}
+                      <span class="min-w-0">
+                        <span class="terraco-wrap-text block text-[14px] leading-[1.35]">
+                          @if (item.match) {
+                            <span class="font-medium text-[#1C1B19]">{{ item.prefix }}</span><span
+                              class="font-semibold text-[#C84B1B]"
+                              >{{ item.match }}</span
+                            ><span class="font-medium text-[#1C1B19]">{{ item.suffix }}</span>
+                          } @else {
+                            <span class="font-medium text-[#1C1B19]">{{ item.name }}</span>
+                          }
                         </span>
-                      }
-                    </li>
-                  }
-                </ul>
+                        <span
+                          class="terraco-wrap-text block text-[12px] leading-[1.3] text-[#5C5852]"
+                        >
+                          {{ item.bairro }}
+                        </span>
+                      </span>
+                    </span>
+
+                    @if (item.priceLabel) {
+                      <span
+                        class="shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums"
+                      >
+                        {{ item.priceLabel }}
+                      </span>
+                    }
+                  </div>
+                }
               </div>
             }
 
@@ -275,88 +273,86 @@ function splitHighlight(
             }
 
             @if (matchingNeighborhoods().length > 0) {
-              <div role="group" aria-label="Bairros">
+              <div role="group" aria-label="Bairros" class="flex flex-col gap-1">
                 <p
                   aria-hidden="true"
-                  class="px-3 pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
+                  class="px-3 pt-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C5852]"
                 >
                   Bairros
                 </p>
 
-                <ul class="space-y-1">
-                  @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
-                    @let globalIdx = matchingLaunches().length + i;
-                    @let isActive = activeIndex() === globalIdx;
-                    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
-                    <li
-                      [id]="optionId(globalIdx)"
-                      role="option"
-                      [attr.aria-selected]="isActive"
-                      (mousedown)="$event.preventDefault()"
-                      (mouseenter)="setActiveIndex(globalIdx)"
-                      (click)="selectSuggestion(item)"
-                      [class]="
-                        isActive
-                          ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
-                          : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
-                      "
-                    >
-                      <span class="flex min-w-0 items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          [class]="
-                            isActive
-                              ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
-                              : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
-                          "
+                @for (item of matchingNeighborhoods(); track item.name; let i = $index) {
+                  @let globalIdx = matchingLaunches().length + i;
+                  @let isActive = activeIndex() === globalIdx;
+                  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- ARIA combobox option managed via aria-activedescendant; keyboard navigation and selection are handled on the combobox input. -->
+                  <div
+                    [id]="optionId(globalIdx)"
+                    role="option"
+                    [attr.aria-selected]="isActive"
+                    (mousedown)="$event.preventDefault()"
+                    (mouseenter)="setActiveIndex(globalIdx)"
+                    (click)="selectSuggestion(item)"
+                    [class]="
+                      isActive
+                        ? 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-control-border-active bg-[#F3EFE6] px-3 py-2 text-[#1C1B19] shadow-[inset_0_0_0_1px_var(--color-control-border-active)] transition-colors duration-150 motion-reduce:transition-none'
+                        : 'flex min-h-[48px] cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[14px] border border-transparent px-3 py-2 text-[#1C1B19] transition-colors duration-150 hover:bg-[#F3EFE6] motion-reduce:transition-none'
+                    "
+                  >
+                    <span class="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        [class]="
+                          isActive
+                            ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-action-soft text-control-border-active transition-colors duration-150 motion-reduce:transition-none'
+                            : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E5F2EC] text-[#1F6F50] transition-colors duration-150 motion-reduce:transition-none'
+                        "
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="h-4 w-4"
                         >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="h-4 w-4"
-                          >
-                            <path
-                              d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
-                            />
-                            <circle cx="12" cy="10" r="3" />
-                          </svg>
-                        </span>
-
-                        <span class="terraco-wrap-text text-[14px] leading-[1.35]">
-                          @if (item.match) {
-                            <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
-                              class="font-medium text-[#C84B1B]"
-                              >{{ item.match }}</span
-                            ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
-                          } @else {
-                            <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
-                          }
-                        </span>
+                          <path
+                            d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"
+                          />
+                          <circle cx="12" cy="10" r="3" />
+                        </svg>
                       </span>
 
-                      @if (item.count > 0) {
-                        <span
-                          [class]="
-                            isActive
-                              ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                              : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
-                          "
-                        >
-                          {{ item.count }}
-                          {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
-                        </span>
-                      } @else {
-                        <span class="shrink-0 text-[12px] font-medium text-[#C84B1B]">
-                          Ver guia
-                        </span>
-                      }
-                    </li>
-                  }
-                </ul>
+                      <span class="terraco-wrap-text text-[14px] leading-[1.35]">
+                        @if (item.match) {
+                          <span class="font-normal text-[#1C1B19]">{{ item.prefix }}</span><span
+                            class="font-medium text-[#C84B1B]"
+                            >{{ item.match }}</span
+                          ><span class="font-normal text-[#1C1B19]">{{ item.suffix }}</span>
+                        } @else {
+                          <span class="font-normal text-[#1C1B19]">{{ item.name }}</span>
+                        }
+                      </span>
+                    </span>
+
+                    @if (item.count > 0) {
+                      <span
+                        [class]="
+                          isActive
+                            ? 'shrink-0 rounded-pill bg-[#E5F2EC] px-2.5 py-0.5 text-[12px] font-medium text-[#1F6F50] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                            : 'shrink-0 rounded-pill bg-[#F3EFE6] px-2.5 py-0.5 text-[12px] font-medium text-[#1C1B19] tabular-nums transition-colors duration-150 motion-reduce:transition-none'
+                        "
+                      >
+                        {{ item.count }}
+                        {{ item.count === 1 ? 'lançamento' : 'lançamentos' }}
+                      </span>
+                    } @else {
+                      <span class="shrink-0 text-[12px] font-medium text-[#C84B1B]">
+                        Ver guia
+                      </span>
+                    }
+                  </div>
+                }
               </div>
             }
           </div>
@@ -514,7 +510,7 @@ export class M3SearchBarComponent {
     const padding = isHero ? 'p-1.5 pl-2.5' : 'p-1.5 pl-2';
     const openState = open
       ? 'terraco-m3-search--open border-control-border-active shadow-floating'
-      : 'border-[#1C1B19]/10 shadow-chip hover:border-[#1C1B19]/22 focus-within:border-control-border-active focus-within:shadow-card';
+      : 'border-control-border shadow-chip hover:border-control-border-hover focus-within:border-control-border-active focus-within:shadow-card';
 
     return `terraco-m3-search flex w-full items-center gap-1.5 border bg-[#FAF8F4] ${padding} ${openState}`;
   });

@@ -105,6 +105,91 @@ test.describe('Mobile lightbox, zoom, swipe, and synced media', () => {
     expect(postSyncStageBox?.height ?? 0).toBeGreaterThanOrEqual(300);
   });
 
+  test('supports single-pointer pan buttons with 44x44px targets and keyboard controls when zoomed', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/lancamentos/prime-view', { waitUntil: 'networkidle' });
+    await dismissConsentIfVisible(page);
+
+    const heroBtn = page.getByRole('button', {
+      name: 'Abrir galeria de imagens de Prime View',
+    });
+    await heroBtn.click();
+
+    const dialog = page.locator('dialog.terraco-lightbox-dialog[open]');
+    await expect(dialog).toBeVisible();
+
+    const lightboxImg = dialog.locator('[data-testid="lightbox-image"]');
+    const panControls = dialog.locator('[data-testid="lightbox-pan-controls"]');
+    const zoomResetBtn = dialog.locator('[data-testid="lightbox-zoom-reset"]');
+
+    // Pan controls are hidden at 100% zoom and ArrowRight switches slides
+    await expect(panControls).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.getByText(/^\s*2 \/ \d+\s*$/)).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(dialog.getByText(/^\s*1 \/ \d+\s*$/)).toBeVisible();
+
+    // Zoom to 200% and verify single-pointer pan buttons appear with >= 44x44px touch targets
+    const zoomInBtn = dialog.getByRole('button', { name: 'Aumentar zoom' });
+    await zoomInBtn.click();
+    await zoomInBtn.click();
+    await expect(zoomResetBtn).toHaveText('200%');
+    await expect(panControls).toBeVisible();
+
+    const panButtons = panControls.locator('button');
+    await expect(panButtons).toHaveCount(4);
+    for (let i = 0; i < 4; i++) {
+      const box = await panButtons.nth(i).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    // Verify no horizontal overflow on 390px mobile viewport when zoomed controls wrap
+    const panControlsBox = await panControls.boundingBox();
+    expect(panControlsBox).not.toBeNull();
+    expect((panControlsBox?.x ?? 0) + (panControlsBox?.width ?? 0)).toBeLessThanOrEqual(390);
+
+    // Single-click pan button translates image without dragging
+    await dialog.getByRole('button', { name: 'Mover para a direita' }).click();
+    await expect
+      .poll(() => lightboxImg.evaluate((el) => (el as HTMLElement).style.transform))
+      .toMatch(/translate3d\(-64px, 0px, 0(?:px)?\) scale\(2\)/);
+
+    // Keyboard arrow keys pan while zoomed without switching slides
+    await page.keyboard.press('ArrowDown');
+    await expect
+      .poll(() => lightboxImg.evaluate((el) => (el as HTMLElement).style.transform))
+      .toMatch(/translate3d\(-64px, -64px, 0(?:px)?\) scale\(2\)/);
+    await expect(dialog.getByText(/^\s*1 \/ \d+\s*$/)).toBeVisible();
+
+    // Home resets zoom and pan
+    await page.keyboard.press('Home');
+    await expect(zoomResetBtn).toHaveText('100%');
+    await expect(panControls).toBeHidden();
+
+    // 0 also resets zoom while zoomed
+    await zoomInBtn.click();
+    await zoomInBtn.click();
+    await expect(zoomResetBtn).toHaveText('200%');
+    await page.keyboard.press('0');
+    await expect(zoomResetBtn).toHaveText('100%');
+
+    // PageDown and PageUp switch slides while zoomed
+    await zoomInBtn.click();
+    await expect(zoomResetBtn).toHaveText('150%');
+    await page.keyboard.press('PageDown');
+    await expect(dialog.getByText(/^\s*2 \/ \d+\s*$/)).toBeVisible();
+    await expect(zoomResetBtn).toHaveText('100%');
+
+    await page.keyboard.press('PageUp');
+    await expect(dialog.getByText(/^\s*1 \/ \d+\s*$/)).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Fechar galeria' }).click();
+    await expect(dialog).toBeHidden();
+  });
+
   for (const launch of [
     { slug: 'prime-view', nome: 'Prime View' },
     { slug: 'upside-square', nome: 'Upside Square' },

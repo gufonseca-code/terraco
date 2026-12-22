@@ -321,7 +321,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                     <button
                       type="button"
                       (click)="openLightbox(0)"
-                      [attr.aria-label]="'Abrir galeria de imagens de ' + item().nome"
+                      [attr.aria-label]="heroGalleryAriaLabel()"
                       class="group/hero-cta absolute inset-0 z-[2] cursor-zoom-in rounded-[20px] focus-visible:outline-offset-[-2px] lg:rounded-[24px]"
                     >
                       <span
@@ -342,7 +342,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                           <circle cx="9" cy="9" r="1.5" />
                           <path d="m21 15-4.5-4.5L7 20" />
                         </svg>
-                        <span class="tabular-nums"> {{ galleryImages().length }} fotos </span>
+                        <span class="tabular-nums">{{ heroGalleryCountLabel() }}</span>
                       </span>
                     </button>
                   }
@@ -471,11 +471,11 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       {{ metric.value }}
                     </dd>
                     @if (metric.note) {
-                      <p
+                      <dd
                         class="mt-0.5 text-[10px] font-normal leading-[1.2] text-ink-muted sm:text-[11px] sm:leading-[1.25]"
                       >
                         {{ metric.note }}
-                      </p>
+                      </dd>
                     }
                   </div>
                 }
@@ -794,15 +794,15 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border-subtle py-5 sm:grid-cols-4"
               >
                 @for (stat of ctx.indicadores; track stat.rotulo) {
-                  <div class="space-y-1">
+                  <div class="flex flex-col-reverse justify-end gap-1">
+                    <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
+                      {{ stat.rotulo }}
+                    </dt>
                     <dd
                       class="font-display text-[clamp(1.25rem,2.2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.02em] text-ink tabular-nums"
                     >
                       {{ stat.valor }}
                     </dd>
-                    <dt class="text-[13px] font-normal leading-[1.4] text-ink-muted">
-                      {{ stat.rotulo }}
-                    </dt>
                   </div>
                 }
               </dl>
@@ -1544,6 +1544,15 @@ export class PrimeViewLandingComponent {
   });
 
   readonly hasGallery = computed(() => this.galleryImages().length > 0);
+
+  readonly heroGalleryCountLabel = computed(() => {
+    const count = this.galleryImages().length;
+    return `${count} ${count === 1 ? 'foto' : 'fotos'}`;
+  });
+
+  readonly heroGalleryAriaLabel = computed(
+    () => `${this.heroGalleryCountLabel()}, abrir galeria de imagens de ${this.item().nome}`,
+  );
   private readonly hasPilares = computed(() => this.pilaresList().length > 0);
   private readonly hasEntorno = computed(() => this.entornoItems().length > 0);
   private readonly hasOtherLaunches = computed(() => this.otherLaunches().length > 0);

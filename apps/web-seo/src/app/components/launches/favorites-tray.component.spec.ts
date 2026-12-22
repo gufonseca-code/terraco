@@ -10,7 +10,7 @@ import {
   LancamentosService,
   STORAGE_KEY,
 } from '../../core';
-import { FavoritesTrayComponent, UNDO_CLEAR_WINDOW_MS } from './favorites-tray.component';
+import { FavoritesTrayComponent } from './favorites-tray.component';
 
 const PRIME_VIEW = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
 const UPSIDE_SQUARE = LANCAMENTOS.find((item) => item.slug === 'upside-square')!;
@@ -163,7 +163,7 @@ describe('FavoritesTrayComponent', () => {
     expect(fixture.nativeElement.querySelector('dialog')?.textContent).toContain(HORIZON.nome);
   });
 
-  it('atomically clears all slugs including unloaded ones, shows timed undo pill, and hides after 6 seconds', async () => {
+  it('atomically clears all slugs including unloaded ones, focuses Desfazer, stays mounted past 6 seconds, and dismisses on Fechar with focus to #main-content', async () => {
     const pending = createDeferred<Lancamento | undefined>();
     loadBySlugSpy.mockReturnValue(pending.promise);
 
@@ -174,46 +174,104 @@ describe('FavoritesTrayComponent', () => {
     );
     favoritesService.favorites.set([PRIME_VIEW.slug, UPSIDE_SQUARE.slug, 'removed-launch']);
 
-    createComponent();
-    await fixture.whenStable();
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
 
-    vi.useFakeTimers();
+    try {
+      createComponent();
+      await fixture.whenStable();
 
-    const clearButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Limpar lançamentos salvos"]',
-    ) as HTMLButtonElement;
-    expect(clearButton).not.toBeNull();
+      vi.useFakeTimers();
 
-    clearButton.click();
-    fixture.detectChanges();
+      const clearButton = fixture.nativeElement.querySelector(
+        'button[aria-label="Limpar lançamentos salvos"]',
+      ) as HTMLButtonElement;
+      expect(clearButton).not.toBeNull();
 
-    expect(favoritesService.favorites()).toEqual([]);
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify([]));
+      clearButton.click();
+      fixture.detectChanges();
 
-    const undoStatus = fixture.nativeElement.querySelector(
-      '[data-testid="favorites-undo-status"]',
-    ) as HTMLElement | null;
-    expect(undoStatus).not.toBeNull();
-    expect(undoStatus?.getAttribute('role')).toBe('status');
-    expect(undoStatus?.textContent).toContain('Lista limpa');
-    expect(fixture.nativeElement.querySelector('aside')?.textContent).toContain('Desfazer');
+      expect(favoritesService.favorites()).toEqual([]);
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify([]));
 
-    // Still visible just before the 6-second window expires
-    vi.advanceTimersByTime(UNDO_CLEAR_WINDOW_MS - 1);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
+      const undoStatus = fixture.nativeElement.querySelector(
+        '[data-testid="favorites-undo-status"]',
+      ) as HTMLElement | null;
+      expect(undoStatus).not.toBeNull();
+      expect(undoStatus?.getAttribute('role')).toBe('status');
+      expect(undoStatus?.textContent).toContain('Lista limpa');
 
-    // Hidden and snapshot cleared once the 6-second window expires
-    vi.advanceTimersByTime(1);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
-    expect(favoritesService.canUndoClear()).toBe(false);
+      const undoButton = Array.from(
+        fixture.nativeElement.querySelectorAll('aside button') as NodeListOf<HTMLButtonElement>,
+      ).find((btn) => btn.textContent?.trim() === 'Desfazer');
+      const dismissButton = fixture.nativeElement.querySelector(
+        'button[aria-label="Fechar aviso de lista limpa"]',
+      ) as HTMLButtonElement | null;
 
-    vi.useRealTimers();
-    pending.resolve(undefined);
+      expect(undoButton).toBeDefined();
+      expect(dismissButton).not.toBeNull();
+      expect(dismissButton?.textContent?.trim()).toBe('Fechar');
+      expect(document.activeElement).toBe(undoButton);
+
+      // Stays mounted and undoable well past the former 6-second auto-dismiss window
+      vi.advanceTimersByTime(60_000);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
+      expect(favoritesService.canUndoClear()).toBe(true);
+
+      // Explicit dismiss via Fechar unmounts the bar, clears snapshot, and focuses #main-content
+      dismissButton?.click();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+      expect(favoritesService.canUndoClear()).toBe(false);
+      expect(document.activeElement).toBe(main);
+    } finally {
+      vi.useRealTimers();
+      main.remove();
+      pending.resolve(undefined);
+    }
   });
 
-  it('restores exact cleared slugs when Desfazer is clicked within the undo window', async () => {
+  it('dismisses the undo bar on Escape and moves focus to #main-content', async () => {
+    lancamentosSignal.set([PRIME_VIEW]);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([PRIME_VIEW.slug]));
+    favoritesService.favorites.set([PRIME_VIEW.slug]);
+
+    const main = document.createElement('main');
+    main.id = 'main-content';
+    main.tabIndex = -1;
+    document.body.appendChild(main);
+
+    try {
+      createComponent();
+      await fixture.whenStable();
+
+      const clearButton = fixture.nativeElement.querySelector(
+        'button[aria-label="Limpar lançamentos salvos"]',
+      ) as HTMLButtonElement;
+      clearButton.click();
+      await fixture.whenStable();
+
+      const aside = fixture.nativeElement.querySelector('aside') as HTMLElement;
+      const undoButton = Array.from(
+        aside.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+      ).find((btn) => btn.textContent?.trim() === 'Desfazer')!;
+      expect(document.activeElement).toBe(undoButton);
+
+      undoButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+      expect(favoritesService.canUndoClear()).toBe(false);
+      expect(document.activeElement).toBe(main);
+    } finally {
+      main.remove();
+    }
+  });
+
+  it('restores exact cleared slugs when Desfazer is clicked and focuses Comparar or Ver salvo', async () => {
     lancamentosSignal.set([PRIME_VIEW, BRUMADINHO_165]);
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -224,13 +282,11 @@ describe('FavoritesTrayComponent', () => {
     createComponent();
     await fixture.whenStable();
 
-    vi.useFakeTimers();
-
     const clearButton = fixture.nativeElement.querySelector(
       'button[aria-label="Limpar lançamentos salvos"]',
     ) as HTMLButtonElement;
     clearButton.click();
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(favoritesService.favorites()).toEqual([]);
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify([]));
@@ -239,9 +295,10 @@ describe('FavoritesTrayComponent', () => {
       fixture.nativeElement.querySelectorAll('aside button') as NodeListOf<HTMLButtonElement>,
     ).find((btn) => btn.textContent?.trim() === 'Desfazer');
     expect(undoButton).toBeDefined();
+    expect(document.activeElement).toBe(undoButton);
 
     undoButton?.click();
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(favoritesService.favorites()).toEqual([PRIME_VIEW.slug, BRUMADINHO_165.slug]);
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
@@ -251,44 +308,117 @@ describe('FavoritesTrayComponent', () => {
     expect(fixture.nativeElement.querySelector('aside')?.textContent).toContain(
       '2 lançamentos salvos',
     );
+
+    const compareTrigger = fixture.nativeElement.querySelector(
+      'aside button.terraco-btn-moss',
+    ) as HTMLButtonElement;
+    expect(compareTrigger.textContent?.trim()).toBe('Comparar');
+    expect(document.activeElement).toBe(compareTrigger);
+
+    // Repeat with a single favorite -> restores and focuses "Ver salvo"
+    favoritesService.favorites.set([PRIME_VIEW.slug]);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([PRIME_VIEW.slug]));
+    await fixture.whenStable();
+
+    const clearSingleButton = fixture.nativeElement.querySelector(
+      'button[aria-label="Limpar lançamentos salvos"]',
+    ) as HTMLButtonElement;
+    clearSingleButton.click();
+    await fixture.whenStable();
+
+    const undoSingleButton = Array.from(
+      fixture.nativeElement.querySelectorAll('aside button') as NodeListOf<HTMLButtonElement>,
+    ).find((btn) => btn.textContent?.trim() === 'Desfazer');
+    expect(document.activeElement).toBe(undoSingleButton);
+
+    undoSingleButton?.click();
+    await fixture.whenStable();
+
+    const singleTrigger = fixture.nativeElement.querySelector(
+      'aside button.terraco-btn-moss',
+    ) as HTMLButtonElement;
+    expect(singleTrigger.textContent?.trim()).toBe('Ver salvo');
+    expect(document.activeElement).toBe(singleTrigger);
   });
 
-  it('cancels the undo window when a new launch is saved or when the component is destroyed', async () => {
+  it('closes dialog, removes inert, and focuses Desfazer when clearing via Limpar salvos inside the modal', async () => {
+    loadBySlugSpy.mockResolvedValue(undefined);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['removed-launch']));
+    favoritesService.favorites.set(['removed-launch']);
+
+    createComponent();
+    await fixture.whenStable();
+    await Promise.resolve();
+    await fixture.whenStable();
+
+    component.open();
+    await fixture.whenStable();
+
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const clearInsideModalBtn = dialog.querySelector(
+      '[data-testid="unresolved-favorites-empty"] button',
+    ) as HTMLButtonElement;
+    expect(clearInsideModalBtn).not.toBeNull();
+
+    clearInsideModalBtn.click();
+    await fixture.whenStable();
+
+    const aside = fixture.nativeElement.querySelector('aside') as HTMLElement;
+    const undoButton = Array.from(
+      aside.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((btn) => btn.textContent?.trim() === 'Desfazer');
+
+    expect(component.isOpen()).toBe(false);
+    expect(dialog.open).toBe(false);
+    expect(aside.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(undoButton);
+  });
+
+  it('cancels the undo bar without stealing focus when a new launch is saved, and clears snapshot on destroy', async () => {
     lancamentosSignal.set([PRIME_VIEW, UPSIDE_SQUARE]);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify([PRIME_VIEW.slug]));
     favoritesService.favorites.set([PRIME_VIEW.slug]);
 
-    createComponent();
-    await fixture.whenStable();
+    const externalFavoriteToggle = document.createElement('button');
+    externalFavoriteToggle.textContent = 'Salvar';
+    document.body.appendChild(externalFavoriteToggle);
 
-    vi.useFakeTimers();
+    try {
+      createComponent();
+      await fixture.whenStable();
 
-    const clearButton = fixture.nativeElement.querySelector(
-      'button[aria-label="Limpar lançamentos salvos"]',
-    ) as HTMLButtonElement;
-    clearButton.click();
-    fixture.detectChanges();
-    expect(component.isUndoVisible()).toBe(true);
+      const clearButton = fixture.nativeElement.querySelector(
+        'button[aria-label="Limpar lançamentos salvos"]',
+      ) as HTMLButtonElement;
+      clearButton.click();
+      await fixture.whenStable();
+      expect(component.isUndoVisible()).toBe(true);
 
-    // Saving a new launch cancels the pending undo pill and snapshot
-    favoritesService.toggle(UPSIDE_SQUARE.slug);
-    fixture.detectChanges();
-    expect(component.isUndoVisible()).toBe(false);
-    expect(favoritesService.canUndoClear()).toBe(false);
-    expect(fixture.nativeElement.querySelector('aside')?.textContent).toContain(
-      '1 lançamento salvo',
-    );
+      // Focus an external favorite toggle and save a new launch -> undo bar closes without stealing focus
+      externalFavoriteToggle.focus();
+      favoritesService.toggle(UPSIDE_SQUARE.slug);
+      await fixture.whenStable();
 
-    // Clear again and destroy component before timer expires
-    const clearButtonAgain = fixture.nativeElement.querySelector(
-      'button[aria-label="Limpar lançamentos salvos"]',
-    ) as HTMLButtonElement;
-    clearButtonAgain.click();
-    fixture.detectChanges();
-    expect(favoritesService.canUndoClear()).toBe(true);
+      expect(component.isUndoVisible()).toBe(false);
+      expect(favoritesService.canUndoClear()).toBe(false);
+      expect(fixture.nativeElement.querySelector('aside')?.textContent).toContain(
+        '1 lançamento salvo',
+      );
+      expect(document.activeElement).toBe(externalFavoriteToggle);
 
-    fixture.destroy();
-    expect(favoritesService.canUndoClear()).toBe(false);
+      // Clear again and destroy component
+      const clearButtonAgain = fixture.nativeElement.querySelector(
+        'button[aria-label="Limpar lançamentos salvos"]',
+      ) as HTMLButtonElement;
+      clearButtonAgain.click();
+      await fixture.whenStable();
+      expect(favoritesService.canUndoClear()).toBe(true);
+
+      fixture.destroy();
+      expect(favoritesService.canUndoClear()).toBe(false);
+    } finally {
+      externalFavoriteToggle.remove();
+    }
   });
 
   it('opens the comparator when FavoritesService.requestComparatorOpen() is triggered and restores focus to opener', async () => {

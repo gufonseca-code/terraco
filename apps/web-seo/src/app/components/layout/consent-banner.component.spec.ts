@@ -78,6 +78,13 @@ describe('ConsentBannerComponent', () => {
     expect(closeButton?.className).toContain('w-11');
     expect(declineButton?.className).toContain('min-h-[44px]');
     expect(acceptButton?.className).toContain('min-h-[44px]');
+    expect(declineButton?.className).toContain('border-control-border');
+    expect(declineButton?.className).toContain('hover:border-control-border-hover');
+    expect(declineButton?.className).not.toContain('border-border-strong');
+    expect(acceptButton?.className).toContain('border-brand');
+    expect(acceptButton?.className).toContain('hover:border-brand-hover');
+    expect(acceptButton?.className).toContain('bg-success-bg');
+    expect(acceptButton?.className).not.toContain('border-brand/30');
     expect(declineButton?.getAttribute('aria-pressed')).toBeNull();
     expect(acceptButton?.getAttribute('aria-pressed')).toBeNull();
   });

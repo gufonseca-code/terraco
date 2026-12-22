@@ -13,6 +13,11 @@ describe('NavbarLinksComponent', () => {
   beforeEach(async () => {
     window.localStorage.removeItem(STORAGE_KEY);
 
+    if (!HTMLDialogElement.prototype.show) {
+      HTMLDialogElement.prototype.show = function show(this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+      };
+    }
     if (!HTMLDialogElement.prototype.showModal) {
       HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
         this.setAttribute('open', '');
@@ -73,7 +78,7 @@ describe('NavbarLinksComponent', () => {
     expect(navigateByUrlSpy).not.toHaveBeenCalled();
   });
 
-  it('binds aria-controls only while the native dialog sheet is open and moves focus inside on open', async () => {
+  it('opens non-modal dialog without calling showModal(), renders backdrop, binds aria-controls, and moves focus inside', async () => {
     const toggleBtn = fixture.nativeElement.querySelector(
       'button.terraco-nav-menu-trigger',
     ) as HTMLButtonElement;
@@ -83,23 +88,31 @@ describe('NavbarLinksComponent', () => {
     expect(dialog.open).toBe(false);
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
     expect(toggleBtn.getAttribute('aria-controls')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="navbar-mobile-backdrop"]'),
+    ).toBeNull();
 
+    const showSpy = vi.spyOn(dialog, 'show');
     const showModalSpy = vi.spyOn(dialog, 'showModal');
 
     toggleBtn.click();
     await fixture.whenStable();
 
-    expect(showModalSpy).toHaveBeenCalledTimes(1);
+    expect(showSpy).toHaveBeenCalledTimes(1);
+    expect(showModalSpy).not.toHaveBeenCalled();
     expect(dialog.open).toBe(true);
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     expect(toggleBtn.getAttribute('aria-controls')).toBe('navbar-mobile-sheet');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="navbar-mobile-backdrop"]'),
+    ).not.toBeNull();
 
     const links = Array.from(dialog.querySelectorAll('a')) as HTMLAnchorElement[];
     expect(links.length).toBeGreaterThanOrEqual(4);
     expect(document.activeElement).toBe(links[0]);
   });
 
-  it('wraps Tab and Shift+Tab inside the open mobile dialog sheet', async () => {
+  it('cycles Tab and Shift+Tab across the toggle button and open mobile dialog sheet links', async () => {
     const toggleBtn = fixture.nativeElement.querySelector(
       'button.terraco-nav-menu-trigger',
     ) as HTMLButtonElement;
@@ -112,30 +125,51 @@ describe('NavbarLinksComponent', () => {
     const first = links[0];
     const last = links[links.length - 1];
 
-    // Shift+Tab on first link wraps to last
+    // Shift+Tab on first link moves to toggle button
     first.focus();
-    const shiftTabEvent = new KeyboardEvent('keydown', {
+    const shiftTabToToggle = new KeyboardEvent('keydown', {
       key: 'Tab',
       shiftKey: true,
       bubbles: true,
       cancelable: true,
     });
-    dialog.dispatchEvent(shiftTabEvent);
-    expect(shiftTabEvent.defaultPrevented).toBe(true);
+    dialog.dispatchEvent(shiftTabToToggle);
+    expect(shiftTabToToggle.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(toggleBtn);
+
+    // Shift+Tab on toggle button wraps to last link
+    const shiftTabToLast = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    toggleBtn.dispatchEvent(shiftTabToLast);
+    expect(shiftTabToLast.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(last);
 
-    // Tab on last link wraps to first
-    const tabEvent = new KeyboardEvent('keydown', {
+    // Tab on last link wraps to toggle button
+    const tabToToggle = new KeyboardEvent('keydown', {
       key: 'Tab',
       bubbles: true,
       cancelable: true,
     });
-    dialog.dispatchEvent(tabEvent);
-    expect(tabEvent.defaultPrevented).toBe(true);
+    dialog.dispatchEvent(tabToToggle);
+    expect(tabToToggle.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(toggleBtn);
+
+    // Tab on toggle button moves to first link
+    const tabToFirst = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    toggleBtn.dispatchEvent(tabToFirst);
+    expect(tabToFirst.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(first);
   });
 
-  it('restores focus to the toggle button on Escape and toggle dismissal', async () => {
+  it('restores focus to the toggle button on Escape, toggle button click, and backdrop click', async () => {
     const toggleBtn = fixture.nativeElement.querySelector(
       'button.terraco-nav-menu-trigger',
     ) as HTMLButtonElement;
@@ -152,6 +186,9 @@ describe('NavbarLinksComponent', () => {
 
     expect(dialog.open).toBe(false);
     expect(toggleBtn.getAttribute('aria-controls')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="navbar-mobile-backdrop"]'),
+    ).toBeNull();
     expect(focusSpy).toHaveBeenCalledTimes(1);
 
     // 2. Dismiss via toggle button
@@ -163,10 +200,31 @@ describe('NavbarLinksComponent', () => {
     await fixture.whenStable();
 
     expect(dialog.open).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="navbar-mobile-backdrop"]'),
+    ).toBeNull();
     expect(focusSpy).toHaveBeenCalledTimes(2);
+
+    // 3. Dismiss via backdrop click
+    toggleBtn.click();
+    await fixture.whenStable();
+    expect(dialog.open).toBe(true);
+
+    const backdrop = fixture.nativeElement.querySelector(
+      '[data-testid="navbar-mobile-backdrop"]',
+    ) as HTMLDivElement | null;
+    expect(backdrop).not.toBeNull();
+    backdrop?.click();
+    await fixture.whenStable();
+
+    expect(dialog.open).toBe(false);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="navbar-mobile-backdrop"]'),
+    ).toBeNull();
+    expect(focusSpy).toHaveBeenCalledTimes(3);
   });
 
-  it('closes without restoring focus to the toggle button when navigating from the mobile sheet', async () => {
+  it('moves focus to #main-content instead of the toggle button after navigating from the mobile sheet', async () => {
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = vi.fn().mockReturnValue({
       matches: true,
@@ -179,6 +237,10 @@ describe('NavbarLinksComponent', () => {
       dispatchEvent: vi.fn(),
     }) as unknown as typeof window.matchMedia;
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const mainEl = document.createElement('main');
+    mainEl.id = 'main-content';
+    document.body.appendChild(mainEl);
 
     try {
       const toggleBtn = fixture.nativeElement.querySelector(
@@ -199,11 +261,15 @@ describe('NavbarLinksComponent', () => {
 
       lancamentosLink.click();
       await fixture.whenStable();
+      await Promise.resolve();
 
       expect(dialog.open).toBe(false);
       expect(navigateSpy).toHaveBeenCalledWith(['/lancamentos']);
       expect(focusSpy).not.toHaveBeenCalled();
+      expect(mainEl.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(mainEl);
     } finally {
+      mainEl.remove();
       window.matchMedia = originalMatchMedia;
     }
   });
