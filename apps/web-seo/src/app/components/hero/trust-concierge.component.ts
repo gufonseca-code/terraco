@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { UtmService } from '../../core/utm.service';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import { WhatsAppHandoffComponent } from '../shared/whatsapp-handoff.component';
 
 export type WhatsAppIntentId = 'plantas' | 'simulacao' | 'visita' | 'duvida';
 
@@ -64,7 +65,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
 
 @Component({
   selector: 'app-trust-concierge',
-  imports: [M3ButtonDirective, M3ChipDirective],
+  imports: [M3ChipDirective, WhatsAppHandoffComponent],
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -149,23 +150,14 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
             </div>
 
             <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
-              <p
-                data-testid="home-whatsapp-preview"
-                class="max-w-[54ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
-              >
-                “{{ selectedIntent().message }}”
-              </p>
-
-              <a
-                [href]="whatsappHref()"
-                target="_blank"
-                rel="noopener noreferrer"
-                appM3Button
-                variant="primary"
-                class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
-              >
-                Falar no WhatsApp
-              </a>
+              <app-whatsapp-handoff
+                [message]="selectedIntent().message"
+                ctaLabel="Falar no WhatsApp"
+                tone="dark"
+                layout="band"
+                buttonVariant="primary"
+                previewTestId="home-whatsapp-preview"
+              />
             </div>
           </div>
         </div>
