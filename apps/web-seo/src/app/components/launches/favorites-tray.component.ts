@@ -34,12 +34,15 @@ import {
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
 
-export const UNDO_CLEAR_WINDOW_MS = 6000;
+type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
 
 @Component({
   selector: 'app-favorites-tray',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(keydown.escape)': 'onTrayEscape($event)',
+  },
   template: `
     @if (hasFavorites() || isUndoVisible()) {
       <aside
@@ -68,13 +71,25 @@ export const UNDO_CLEAR_WINDOW_MS = 6000;
             <span class="terraco-wrap-text">Lista limpa</span>
           </div>
 
-          <button
-            type="button"
-            (click)="undoClear()"
-            class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
-          >
-            Desfazer
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button
+              #undoButton
+              type="button"
+              (click)="undoClear()"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+            >
+              Desfazer
+            </button>
+
+            <button
+              type="button"
+              (click)="dismissUndo()"
+              aria-label="Fechar aviso de lista limpa"
+              class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+            >
+              Fechar
+            </button>
+          </div>
         } @else {
           <div class="flex min-w-0 items-center gap-2 pl-0.5 text-sm font-normal text-ink">
             <svg
@@ -559,11 +574,14 @@ export class FavoritesTrayComponent {
     index: -1,
     request: 0,
   });
+  private readonly pendingUndoFocus = signal<{ target: UndoFocusTarget | null; request: number }>({
+    target: null,
+    request: 0,
+  });
   private readonly undoWindowOpen = signal(false);
   private readonly requestedSlugs = new Set<string>();
   private shouldRestoreFocusOnClose = false;
   private returnFocusElement: HTMLElement | null = null;
-  private undoTimer: ReturnType<typeof setTimeout> | null = null;
   private handledComparatorOpenRequest = 0;
 
   readonly isHydrating = computed(() => this.pendingHydrations() > 0);
@@ -592,6 +610,7 @@ export class FavoritesTrayComponent {
 
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly openTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('openTrigger');
+  private readonly undoButtonRef = viewChild<ElementRef<HTMLButtonElement>>('undoButton');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly removeLaunchButtons =
     viewChildren<ElementRef<HTMLButtonElement>>('removeLaunchButton');
@@ -661,7 +680,6 @@ export class FavoritesTrayComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
-      this.clearUndoTimer();
       this.undoWindowOpen.set(false);
       this.favoritesService.clearUndoSnapshot();
     });
@@ -682,7 +700,6 @@ export class FavoritesTrayComponent {
     effect(() => {
       if (this.hasFavorites() && this.undoWindowOpen()) {
         untracked(() => {
-          this.clearUndoTimer();
           this.undoWindowOpen.set(false);
           this.favoritesService.clearUndoSnapshot();
         });
@@ -771,6 +788,35 @@ export class FavoritesTrayComponent {
         this.returnFocusElement = null;
       },
     });
+
+    let handledUndoFocusRequest = 0;
+    afterRenderEffect({
+      write: () => {
+        const pending = this.pendingUndoFocus();
+        if (pending.request === handledUndoFocusRequest || !pending.target) {
+          return;
+        }
+        handledUndoFocusRequest = pending.request;
+
+        if (pending.target === 'undo') {
+          restoreDialogFocus(
+            this.undoButtonRef()?.nativeElement,
+            resolveFallbackLandmark(this.document),
+          );
+          return;
+        }
+
+        if (pending.target === 'openTrigger') {
+          restoreDialogFocus(
+            this.openTriggerRef()?.nativeElement,
+            resolveFallbackLandmark(this.document),
+          );
+          return;
+        }
+
+        restoreDialogFocus(resolveFallbackLandmark(this.document));
+      },
+    });
   }
 
   open(opener?: HTMLElement | null): void {
@@ -821,14 +867,33 @@ export class FavoritesTrayComponent {
     this.isOpen.set(false);
 
     if (hadFavorites && this.favoritesService.canUndoClear()) {
-      this.startUndoWindow();
+      this.undoWindowOpen.set(true);
+      this.queueUndoFocus('undo');
     }
   }
 
   undoClear(): void {
-    this.clearUndoTimer();
     this.undoWindowOpen.set(false);
-    this.favoritesService.restoreLastCleared();
+    const restored = this.favoritesService.restoreLastCleared();
+    this.queueUndoFocus(restored ? 'openTrigger' : 'fallback');
+  }
+
+  dismissUndo(): void {
+    if (!this.isUndoVisible()) {
+      return;
+    }
+    this.undoWindowOpen.set(false);
+    this.favoritesService.clearUndoSnapshot();
+    this.queueUndoFocus('fallback');
+  }
+
+  onTrayEscape(event: Event): void {
+    if (!this.isUndoVisible()) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    this.dismissUndo();
   }
 
   onDialogClose(): void {
@@ -871,25 +936,11 @@ export class FavoritesTrayComponent {
     return formatPriceOrConsult(value);
   }
 
-  private startUndoWindow(): void {
-    this.clearUndoTimer();
-    this.undoWindowOpen.set(true);
-    if (!this.isBrowser) {
-      return;
-    }
-
-    this.undoTimer = setTimeout(() => {
-      this.undoTimer = null;
-      this.undoWindowOpen.set(false);
-      this.favoritesService.clearUndoSnapshot();
-    }, UNDO_CLEAR_WINDOW_MS);
-  }
-
-  private clearUndoTimer(): void {
-    if (this.undoTimer !== null) {
-      clearTimeout(this.undoTimer);
-      this.undoTimer = null;
-    }
+  private queueUndoFocus(target: UndoFocusTarget): void {
+    this.pendingUndoFocus.update((current) => ({
+      target,
+      request: current.request + 1,
+    }));
   }
 
   private hydrateMissingSlugs(slugs: string[]): void {
