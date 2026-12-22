@@ -40,12 +40,12 @@ npm run verify:prerender
 npm run verify:workers
 ```
 
-`npm run build` produces the static prerendered bundle and SEO files (`sitemap.xml`, `robots.txt`, `_headers` CSP hashes) under `apps/web-seo/dist/web-seo/browser/`. `npm run verify:prerender` verifies that all public prerendered HTML routes exist and are non-empty. `npm run verify:workers` runs an offline `wrangler deploy --dry-run` against `apps/web-seo/wrangler.jsonc` to validate the Workers config, `assets.directory` alignment, and static asset rules (`_headers` / `_redirects`).
+`npm run build` produces the static prerendered bundle and SEO files (`sitemap.xml`, `robots.txt`, `_headers` CSP hashes) under `apps/web-seo/dist/web-seo/browser/`. `npm run verify:prerender` verifies that all public prerendered HTML routes exist, are non-empty, and contain valid `<title>` tags, indexable `robots` meta tags (no `noindex`), and no error fallback markers. `npm run verify:workers` runs an offline `wrangler deploy --dry-run` against `apps/web-seo/wrangler.jsonc` to validate the Workers config, `assets.directory` alignment, and static asset rules (`_headers` / `_redirects`).
 
 ### 3. Unit Tests (`unit` job)
 
 ```bash
-# Root script tests (node:test) & Angular unit tests (Vitest, single run)
+# Root script tests (node:test, including prerender verifier tests) & Angular unit tests (Vitest, single run)
 npm test
 ```
 
