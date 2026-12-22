@@ -76,7 +76,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               #undoButton
               type="button"
               (click)="undoClear()"
-              class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium whitespace-nowrap text-ink-inverse hover:bg-brand-hover"
             >
               Desfazer
             </button>
@@ -85,7 +85,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               type="button"
               (click)="dismissUndo()"
               aria-label="Fechar aviso de lista limpa"
-              class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-3 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
             >
               Fechar
             </button>
@@ -130,7 +130,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               #openTrigger
               type="button"
               (click)="open()"
-              class="terraco-btn terraco-btn-moss inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
+              class="terraco-btn terraco-btn-moss inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill bg-brand px-4 text-[13px] font-medium text-ink-inverse hover:bg-brand-hover"
             >
               {{ savedCount() >= 2 ? 'Comparar' : 'Ver salvo' }}
             </button>
@@ -139,7 +139,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               type="button"
               (click)="clearAll()"
               aria-label="Limpar lançamentos salvos"
-              class="terraco-btn inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-pill px-3 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
             >
               Limpar
             </button>
@@ -225,232 +225,641 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
             <button
               type="button"
               (click)="removeUnresolvedSlugs()"
-              class="terraco-btn inline-flex min-h-[34px] shrink-0 cursor-pointer items-center rounded-pill border border-border-subtle bg-elevated px-3 text-[12px] font-medium text-ink hover:bg-canvas"
+              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill border border-border-subtle bg-elevated px-3.5 text-[12px] font-medium text-ink hover:bg-canvas"
             >
               Remover indisponíveis
             </button>
           </div>
         }
 
-        <div class="flex-1 overflow-auto">
+        <div
+          class="relative flex min-h-0 flex-1 flex-col"
+          [class.overflow-hidden]="isMobileViewport() && savedLaunches().length > 0"
+          [class.overflow-auto]="!isMobileViewport() || savedLaunches().length === 0"
+        >
           @if (savedLaunches().length > 0) {
-            <table class="w-full min-w-[560px] border-collapse text-left">
-              <thead>
-                <tr class="border-b border-border-subtle">
-                  <th
-                    scope="col"
-                    class="sticky left-0 z-10 w-36 bg-elevated px-4 py-4 align-bottom text-[13px] font-medium text-ink-muted sm:w-44 sm:px-6"
-                  >
-                    Comparativo
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <th scope="col" class="min-w-[220px] px-4 py-4 align-top font-normal sm:px-5">
-                      <div class="flex flex-col gap-3">
-                        <a
-                          [routerLink]="['/lancamentos', launch.slug]"
-                          (click)="close(false)"
-                          class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
-                        >
-                          <img
-                            [src]="launch.imagem"
-                            [alt]="launch.imagemAlt || launch.nome"
-                            [attr.width]="launch.imagemWidth"
-                            [attr.height]="launch.imagemHeight"
-                            loading="lazy"
-                            decoding="async"
-                            class="aspect-[16/10] max-h-[148px] w-full object-cover"
-                          />
-                        </a>
+            @if (isMobileViewport()) {
+              @if (hasExtraMobileLaunches()) {
+                <div
+                  data-testid="mobile-scroll-cue"
+                  class="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-canvas/85 px-4 py-2 text-[12px] font-medium text-ink-muted"
+                >
+                  <span class="inline-flex items-center gap-1.5">
+                    <span>Deslize para comparar mais</span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="h-3.5 w-3.5 shrink-0"
+                    >
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </span>
+                  <span data-testid="mobile-scroll-count" class="shrink-0 tabular-nums">
+                    {{ mobileVisibleRangeLabel() }}
+                  </span>
+                </div>
+              }
 
-                        <div class="flex items-start justify-between gap-2">
-                          <div class="min-w-0">
+              <div class="relative flex min-h-0 flex-1 overflow-hidden">
+                <div
+                  #mobileScrollContainer
+                  data-testid="mobile-comparator"
+                  (scroll)="onMobileComparatorScroll()"
+                  class="min-h-0 flex-1 snap-x snap-mandatory overflow-auto bg-elevated"
+                >
+                  <div data-testid="mobile-comparator-track" [style.width]="mobileTrackWidth()">
+                    <div
+                      data-testid="mobile-pinned-cards"
+                      class="sticky top-0 z-20 grid divide-x divide-border-subtle border-b border-border-subtle bg-elevated/95 backdrop-blur-sm"
+                      [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                    >
+                      @for (launch of savedLaunches(); track launch.slug) {
+                        <article
+                          data-testid="mobile-launch-card"
+                          class="flex snap-start flex-col px-3.5 py-3.5"
+                        >
+                          <a
+                            [routerLink]="['/lancamentos', launch.slug]"
+                            (click)="close(false)"
+                            class="group block overflow-hidden rounded-[12px] border border-border-subtle bg-surface"
+                          >
+                            <img
+                              [src]="launch.imagem"
+                              [alt]="launch.imagemAlt || launch.nome"
+                              [attr.width]="launch.imagemWidth"
+                              [attr.height]="launch.imagemHeight"
+                              loading="lazy"
+                              decoding="async"
+                              class="h-24 w-full object-cover"
+                            />
+                          </a>
+
+                          <div class="mt-2.5 min-w-0">
                             <a
                               [routerLink]="['/lancamentos', launch.slug]"
                               (click)="close(false)"
-                              class="font-display block text-base leading-[1.25] font-medium tracking-[-0.01em] text-ink hover:text-brand"
+                              class="font-display block text-[15px] leading-[1.2] font-semibold tracking-[-0.01em] text-ink hover:text-brand"
                             >
                               {{ launch.nome }}
                             </a>
-                            <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                            <p class="mt-0.5 text-[12px] font-normal text-ink-muted">
                               {{ launch.bairro }}
                             </p>
                           </div>
 
-                          <button
-                            #removeLaunchButton
-                            type="button"
-                            (click)="removeLaunch(launch.slug)"
-                            [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
-                            class="terraco-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-pill px-2.5 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                          <div class="mt-auto pt-2.5">
+                            <button
+                              #removeLaunchButton
+                              type="button"
+                              (click)="removeLaunch(launch.slug)"
+                              [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
+                              class="terraco-btn inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-pill border border-border-subtle bg-surface px-3 text-[13px] font-medium text-ink-muted hover:bg-canvas hover:text-ink"
+                            >
+                              Remover
+                            </button>
+                          </div>
+                        </article>
+                      }
+                    </div>
+
+                    <div class="divide-y divide-border-subtle">
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
                           >
-                            Remover
-                          </button>
+                            Dormitórios
+                          </h3>
                         </div>
-                      </div>
-                    </th>
-                  }
-                </tr>
-              </thead>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                              {{ formatValue(launch.quartos) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-              <tbody class="divide-y divide-border-subtle text-[13px] leading-[1.5] text-ink">
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Dormitórios
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-normal sm:px-5">
-                      {{ formatValue(launch.quartos) }}
-                    </td>
-                  }
-                </tr>
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Metragem
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div
+                              class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink tabular-nums"
+                            >
+                              {{ formatValue(launch.metragem) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Metragem
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
-                      {{ formatValue(launch.metragem) }}
-                    </td>
-                  }
-                </tr>
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Tipologias
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                              {{ formatValue(launch.tipologias) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Tipologias
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-normal sm:px-5">
-                      {{ formatValue(launch.tipologias) }}
-                    </td>
-                  }
-                </tr>
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Vagas
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div
+                              class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink tabular-nums"
+                            >
+                              {{ formatValue(launch.vagas) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Vagas
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
-                      {{ formatValue(launch.vagas) }}
-                    </td>
-                  }
-                </tr>
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Entrega
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div
+                              class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink tabular-nums"
+                            >
+                              {{ formatValue(launch.entrega) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Entrega
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
-                      {{ formatValue(launch.entrega) }}
-                    </td>
-                  }
-                </tr>
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            A partir de
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div
+                              class="px-3.5 py-3 text-[14px] leading-[1.4] font-semibold text-ink tabular-nums"
+                            >
+                              {{ formatPrice(launch.precoAPartirDe) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    A partir de
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-medium tabular-nums text-ink sm:px-5">
-                      {{ formatPrice(launch.precoAPartirDe) }}
-                    </td>
-                  }
-                </tr>
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Entrada mínima
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div
+                              class="px-3.5 py-3 text-[13px] leading-[1.45] tabular-nums"
+                              [class.text-ink]="launch.entradaMinima && launch.entradaMinima > 0"
+                              [class.text-ink-muted]="
+                                !launch.entradaMinima || launch.entradaMinima <= 0
+                              "
+                            >
+                              {{ formatPrice(launch.entradaMinima) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Entrada mínima
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td
-                      class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5"
-                      [class.text-ink]="launch.entradaMinima && launch.entradaMinima > 0"
-                      [class.text-ink-muted]="!launch.entradaMinima || launch.entradaMinima <= 0"
+                      @if (hasAnyPricePerSqm()) {
+                        <section data-testid="mobile-spec-group">
+                          <div class="border-b border-border-subtle/70 bg-canvas">
+                            <h3
+                              class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            >
+                              Preço/m²
+                            </h3>
+                          </div>
+                          <div
+                            class="grid divide-x divide-border-subtle/70"
+                            [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                          >
+                            @for (launch of savedLaunches(); track launch.slug) {
+                              <div
+                                class="px-3.5 py-3 text-[13px] leading-[1.45] tabular-nums"
+                                [class.text-ink]="!!launch.precoMetroQuadrado?.trim()"
+                                [class.text-ink-muted]="!launch.precoMetroQuadrado?.trim()"
+                              >
+                                {{ formatValue(launch.precoMetroQuadrado) }}
+                              </div>
+                            }
+                          </div>
+                        </section>
+                      }
+
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Construtora
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                              {{ formatValue(launch.construtora) }}
+                            </div>
+                          }
+                        </div>
+                      </section>
+
+                      @if (hasAnySpecialConditions()) {
+                        <section data-testid="mobile-spec-group">
+                          <div class="border-b border-border-subtle/70 bg-canvas">
+                            <h3
+                              class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                            >
+                              Condições especiais
+                            </h3>
+                          </div>
+                          <div
+                            class="grid divide-x divide-border-subtle/70"
+                            [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                          >
+                            @for (launch of savedLaunches(); track launch.slug) {
+                              <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                                @if (launch.condicoesEspeciais?.length) {
+                                  <ul class="space-y-1.5">
+                                    @for (
+                                      cond of (launch.condicoesEspeciais ?? []).slice(0, 2);
+                                      track $index
+                                    ) {
+                                      <li class="flex items-start gap-2">
+                                        <span
+                                          aria-hidden="true"
+                                          class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
+                                        ></span>
+                                        <span>{{ cond }}</span>
+                                      </li>
+                                    }
+                                  </ul>
+                                } @else {
+                                  <span class="text-ink-muted">Sob consulta</span>
+                                }
+                              </div>
+                            }
+                          </div>
+                        </section>
+                      }
+
+                      <section data-testid="mobile-spec-group">
+                        <div class="border-b border-border-subtle/70 bg-canvas">
+                          <h3
+                            class="sticky left-0 inline-block px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-muted uppercase"
+                          >
+                            Principais diferenciais
+                          </h3>
+                        </div>
+                        <div
+                          class="grid divide-x divide-border-subtle/70"
+                          [style.gridTemplateColumns]="mobileGridTemplateColumns()"
+                        >
+                          @for (launch of savedLaunches(); track launch.slug) {
+                            <div class="px-3.5 py-3 text-[13px] leading-[1.45] text-ink">
+                              @if (launch.diferenciais.length > 0) {
+                                <ul class="space-y-1.5">
+                                  @for (item of launch.diferenciais.slice(0, 3); track $index) {
+                                    <li class="flex items-start gap-2">
+                                      <span
+                                        aria-hidden="true"
+                                        class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
+                                      ></span>
+                                      <span>{{ item }}</span>
+                                    </li>
+                                  }
+                                </ul>
+                              } @else {
+                                <span class="text-ink-muted">Sob consulta</span>
+                              }
+                            </div>
+                          }
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+
+                @if (canScrollMobileRight()) {
+                  <div
+                    aria-hidden="true"
+                    data-testid="mobile-scroll-fade"
+                    class="pointer-events-none absolute inset-y-0 right-0 z-30 w-8 bg-gradient-to-l from-elevated via-elevated/75 to-transparent"
+                  ></div>
+                }
+              </div>
+            } @else {
+              <table class="w-full min-w-[560px] border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-border-subtle">
+                    <th
+                      scope="col"
+                      class="sticky left-0 z-10 w-36 border-r border-border-subtle bg-elevated px-4 py-4 align-bottom text-[13px] font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:w-44 sm:px-6"
                     >
-                      {{ formatPrice(launch.entradaMinima) }}
-                    </td>
-                  }
-                </tr>
+                      Comparativo
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <th scope="col" class="min-w-[220px] px-4 py-4 align-top font-normal sm:px-5">
+                        <div class="flex flex-col gap-3">
+                          <a
+                            [routerLink]="['/lancamentos', launch.slug]"
+                            (click)="close(false)"
+                            class="group block overflow-hidden rounded-sm border border-border-subtle bg-surface"
+                          >
+                            <img
+                              [src]="launch.imagem"
+                              [alt]="launch.imagemAlt || launch.nome"
+                              [attr.width]="launch.imagemWidth"
+                              [attr.height]="launch.imagemHeight"
+                              loading="lazy"
+                              decoding="async"
+                              class="aspect-[16/10] max-h-[148px] w-full object-cover"
+                            />
+                          </a>
 
-                @if (hasAnyPricePerSqm()) {
+                          <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                              <a
+                                [routerLink]="['/lancamentos', launch.slug]"
+                                (click)="close(false)"
+                                class="font-display block text-base leading-[1.25] font-medium tracking-[-0.01em] text-ink hover:text-brand"
+                              >
+                                {{ launch.nome }}
+                              </a>
+                              <p class="mt-0.5 text-[13px] font-normal text-ink-muted">
+                                {{ launch.bairro }}
+                              </p>
+                            </div>
+
+                            <button
+                              #removeLaunchButton
+                              type="button"
+                              (click)="removeLaunch(launch.slug)"
+                              [attr.aria-label]="'Remover ' + launch.nome + ' dos salvos'"
+                              class="terraco-btn inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded-pill px-3 text-[13px] font-medium text-ink-muted hover:bg-surface hover:text-ink"
+                            >
+                              Remover
+                            </button>
+                          </div>
+                        </div>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+
+                <tbody class="divide-y divide-border-subtle text-[13px] leading-[1.5] text-ink">
                   <tr>
                     <th
                       scope="row"
-                      class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
                     >
-                      Preço/m²
+                      Dormitórios
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                        {{ formatValue(launch.quartos) }}
+                      </td>
+                    }
+                  </tr>
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      Metragem
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                        {{ formatValue(launch.metragem) }}
+                      </td>
+                    }
+                  </tr>
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      Tipologias
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                        {{ formatValue(launch.tipologias) }}
+                      </td>
+                    }
+                  </tr>
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      Vagas
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                        {{ formatValue(launch.vagas) }}
+                      </td>
+                    }
+                  </tr>
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      Entrega
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5">
+                        {{ formatValue(launch.entrega) }}
+                      </td>
+                    }
+                  </tr>
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      A partir de
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-medium tabular-nums text-ink sm:px-5">
+                        {{ formatPrice(launch.precoAPartirDe) }}
+                      </td>
+                    }
+                  </tr>
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      Entrada mínima
                     </th>
                     @for (launch of savedLaunches(); track launch.slug) {
                       <td
                         class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5"
-                        [class.text-ink]="!!launch.precoMetroQuadrado?.trim()"
-                        [class.text-ink-muted]="!launch.precoMetroQuadrado?.trim()"
+                        [class.text-ink]="launch.entradaMinima && launch.entradaMinima > 0"
+                        [class.text-ink-muted]="!launch.entradaMinima || launch.entradaMinima <= 0"
                       >
-                        {{ formatValue(launch.precoMetroQuadrado) }}
+                        {{ formatPrice(launch.entradaMinima) }}
                       </td>
                     }
                   </tr>
-                }
 
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Construtora
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-3.5 align-top font-normal sm:px-5">
-                      {{ formatValue(launch.construtora) }}
-                    </td>
+                  @if (hasAnyPricePerSqm()) {
+                    <tr>
+                      <th
+                        scope="row"
+                        class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                      >
+                        Preço/m²
+                      </th>
+                      @for (launch of savedLaunches(); track launch.slug) {
+                        <td
+                          class="px-4 py-3.5 align-top font-normal tabular-nums sm:px-5"
+                          [class.text-ink]="!!launch.precoMetroQuadrado?.trim()"
+                          [class.text-ink-muted]="!launch.precoMetroQuadrado?.trim()"
+                        >
+                          {{ formatValue(launch.precoMetroQuadrado) }}
+                        </td>
+                      }
+                    </tr>
                   }
-                </tr>
 
-                @if (hasAnySpecialConditions()) {
                   <tr>
                     <th
                       scope="row"
-                      class="sticky left-0 z-10 bg-elevated px-4 py-4 align-top font-medium text-ink-muted sm:px-6"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-3.5 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
                     >
-                      Condições especiais
+                      Construtora
+                    </th>
+                    @for (launch of savedLaunches(); track launch.slug) {
+                      <td class="px-4 py-3.5 align-top font-normal sm:px-5">
+                        {{ formatValue(launch.construtora) }}
+                      </td>
+                    }
+                  </tr>
+
+                  @if (hasAnySpecialConditions()) {
+                    <tr>
+                      <th
+                        scope="row"
+                        class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-4 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                      >
+                        Condições especiais
+                      </th>
+                      @for (launch of savedLaunches(); track launch.slug) {
+                        <td class="px-4 py-4 align-top font-normal sm:px-5">
+                          @if (launch.condicoesEspeciais?.length) {
+                            <ul class="space-y-1.5">
+                              @for (
+                                cond of (launch.condicoesEspeciais ?? []).slice(0, 2);
+                                track $index
+                              ) {
+                                <li class="flex items-start gap-2">
+                                  <span
+                                    aria-hidden="true"
+                                    class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
+                                  ></span>
+                                  <span>{{ cond }}</span>
+                                </li>
+                              }
+                            </ul>
+                          } @else {
+                            <span class="text-ink-muted">Sob consulta</span>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-10 border-r border-border-subtle bg-elevated px-4 py-4 align-top font-medium text-ink-muted shadow-[inset_-1px_0_0_var(--color-border-subtle),4px_0_10px_-6px_rgba(30,29,27,0.14)] sm:px-6"
+                    >
+                      Principais diferenciais
                     </th>
                     @for (launch of savedLaunches(); track launch.slug) {
                       <td class="px-4 py-4 align-top font-normal sm:px-5">
-                        @if (launch.condicoesEspeciais?.length) {
+                        @if (launch.diferenciais.length > 0) {
                           <ul class="space-y-1.5">
-                            @for (
-                              cond of (launch.condicoesEspeciais ?? []).slice(0, 2);
-                              track $index
-                            ) {
+                            @for (item of launch.diferenciais.slice(0, 3); track $index) {
                               <li class="flex items-start gap-2">
                                 <span
                                   aria-hidden="true"
-                                  class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-accent"
+                                  class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
                                 ></span>
-                                <span>{{ cond }}</span>
+                                <span>{{ item }}</span>
                               </li>
                             }
                           </ul>
@@ -460,37 +869,9 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
                       </td>
                     }
                   </tr>
-                }
-
-                <tr>
-                  <th
-                    scope="row"
-                    class="sticky left-0 z-10 bg-elevated px-4 py-4 align-top font-medium text-ink-muted sm:px-6"
-                  >
-                    Principais diferenciais
-                  </th>
-                  @for (launch of savedLaunches(); track launch.slug) {
-                    <td class="px-4 py-4 align-top font-normal sm:px-5">
-                      @if (launch.diferenciais.length > 0) {
-                        <ul class="space-y-1.5">
-                          @for (item of launch.diferenciais.slice(0, 3); track $index) {
-                            <li class="flex items-start gap-2">
-                              <span
-                                aria-hidden="true"
-                                class="mt-2 h-1.5 w-1.5 shrink-0 rounded-pill bg-brand"
-                              ></span>
-                              <span>{{ item }}</span>
-                            </li>
-                          }
-                        </ul>
-                      } @else {
-                        <span class="text-ink-muted">Sob consulta</span>
-                      }
-                    </td>
-                  }
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            }
           } @else if (isHydrating()) {
             <div
               role="status"
@@ -514,7 +895,7 @@ type UndoFocusTarget = 'undo' | 'openTrigger' | 'fallback';
               <button
                 type="button"
                 (click)="clearAll()"
-                class="terraco-btn inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-pill border border-border-strong bg-surface px-5 text-[13px] font-medium text-ink hover:bg-canvas"
+                class="terraco-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-pill border border-border-strong bg-surface px-5 text-[13px] font-medium text-ink hover:bg-canvas"
               >
                 Limpar salvos
               </button>
@@ -568,6 +949,11 @@ export class FavoritesTrayComponent {
   private readonly utmService = inject(UtmService);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 
+  readonly isMobileViewport = signal(false);
+  readonly hasMobileHorizontalOverflow = signal(false);
+  readonly canScrollMobileRight = signal(false);
+  readonly mobileScrollIndex = signal(0);
+
   private readonly pendingHydrations = signal(0);
   private readonly focusRestoreRequest = signal(0);
   private readonly pendingRemovalFocus = signal<{ index: number; request: number }>({
@@ -612,6 +998,8 @@ export class FavoritesTrayComponent {
   private readonly openTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('openTrigger');
   private readonly undoButtonRef = viewChild<ElementRef<HTMLButtonElement>>('undoButton');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
+  private readonly mobileScrollContainerRef =
+    viewChild<ElementRef<HTMLDivElement>>('mobileScrollContainer');
   private readonly removeLaunchButtons =
     viewChildren<ElementRef<HTMLButtonElement>>('removeLaunchButton');
 
@@ -651,6 +1039,27 @@ export class FavoritesTrayComponent {
   readonly hasAnySpecialConditions = computed(() =>
     this.savedLaunches().some((launch) => (launch.condicoesEspeciais?.length ?? 0) > 0),
   );
+
+  readonly hasExtraMobileLaunches = computed(() => this.savedLaunches().length > 2);
+
+  readonly mobileTrackWidth = computed(() => {
+    const count = this.savedLaunches().length;
+    return count > 2 ? `${count * 50}%` : '100%';
+  });
+
+  readonly mobileGridTemplateColumns = computed(
+    () => `repeat(${Math.max(1, this.savedLaunches().length)}, minmax(0, 1fr))`,
+  );
+
+  readonly mobileVisibleRangeLabel = computed(() => {
+    const total = this.savedLaunches().length;
+    if (total <= 2) {
+      return '';
+    }
+    const maxStart = Math.max(0, total - 2);
+    const start = Math.min(this.mobileScrollIndex(), maxStart);
+    return `${start + 1}–${Math.min(start + 2, total)} de ${total}`;
+  });
 
   readonly whatsappComparatorHref = computed(() => {
     const launches = this.savedLaunches();
@@ -707,6 +1116,38 @@ export class FavoritesTrayComponent {
     });
 
     if (this.isBrowser) {
+      const view = this.document.defaultView;
+      if (typeof view?.matchMedia === 'function') {
+        const mediaQuery = view.matchMedia('(max-width: 639px)');
+        this.isMobileViewport.set(mediaQuery.matches);
+
+        const onViewportChange = (event: MediaQueryListEvent) => {
+          this.isMobileViewport.set(event.matches);
+        };
+
+        if (typeof mediaQuery.addEventListener === 'function') {
+          mediaQuery.addEventListener('change', onViewportChange);
+          this.destroyRef.onDestroy(() => {
+            mediaQuery.removeEventListener('change', onViewportChange);
+          });
+        } else if (typeof mediaQuery.addListener === 'function') {
+          mediaQuery.addListener(onViewportChange);
+          this.destroyRef.onDestroy(() => {
+            mediaQuery.removeListener(onViewportChange);
+          });
+        }
+      }
+
+      if (view && typeof view.addEventListener === 'function') {
+        const onWindowResize = () => {
+          this.syncMobileScrollState();
+        };
+        view.addEventListener('resize', onWindowResize, { passive: true });
+        this.destroyRef.onDestroy(() => {
+          view.removeEventListener('resize', onWindowResize);
+        });
+      }
+
       effect(() => {
         const favorites = this.favoritesService.favorites();
         if (favorites.length === 0) {
@@ -815,6 +1256,20 @@ export class FavoritesTrayComponent {
         }
 
         restoreDialogFocus(resolveFallbackLandmark(this.document));
+      },
+    });
+
+    afterRenderEffect({
+      read: () => {
+        if (!this.isOpen() || !this.isMobileViewport()) {
+          this.hasMobileHorizontalOverflow.set(false);
+          this.canScrollMobileRight.set(false);
+          this.mobileScrollIndex.set(0);
+          return;
+        }
+        // Re-evaluate scroll overflow whenever the saved launches list changes.
+        this.savedLaunches();
+        this.syncMobileScrollState();
       },
     });
   }
@@ -927,6 +1382,10 @@ export class FavoritesTrayComponent {
     this.pressedOutsideDialog = false;
   }
 
+  onMobileComparatorScroll(): void {
+    this.syncMobileScrollState();
+  }
+
   formatValue(value: string | undefined): string {
     const trimmed = value?.trim();
     return trimmed ? trimmed : 'Sob consulta';
@@ -934,6 +1393,43 @@ export class FavoritesTrayComponent {
 
   formatPrice(value: number | undefined): string {
     return formatPriceOrConsult(value);
+  }
+
+  private syncMobileScrollState(): void {
+    const total = this.savedLaunches().length;
+    if (!this.isOpen() || !this.isMobileViewport() || total <= 2) {
+      this.hasMobileHorizontalOverflow.set(false);
+      this.canScrollMobileRight.set(false);
+      this.mobileScrollIndex.set(0);
+      return;
+    }
+
+    const container = this.mobileScrollContainerRef()?.nativeElement;
+    if (!container) {
+      this.hasMobileHorizontalOverflow.set(true);
+      this.canScrollMobileRight.set(true);
+      this.mobileScrollIndex.set(0);
+      return;
+    }
+
+    const { scrollLeft, scrollWidth, clientWidth } = container;
+    if (clientWidth === 0 && scrollWidth === 0) {
+      this.hasMobileHorizontalOverflow.set(true);
+      this.canScrollMobileRight.set(true);
+      this.mobileScrollIndex.set(0);
+      return;
+    }
+
+    const hasOverflow = scrollWidth > clientWidth + 1;
+    const canScrollRight = hasOverflow && scrollLeft + clientWidth < scrollWidth - 1;
+    const columnWidth = clientWidth / 2;
+    const maxIndex = Math.max(0, total - 2);
+    const nextIndex =
+      columnWidth > 0 ? Math.min(maxIndex, Math.max(0, Math.round(scrollLeft / columnWidth))) : 0;
+
+    this.hasMobileHorizontalOverflow.set(hasOverflow);
+    this.canScrollMobileRight.set(canScrollRight);
+    this.mobileScrollIndex.set(nextIndex);
   }
 
   private queueUndoFocus(target: UndoFocusTarget): void {
