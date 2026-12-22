@@ -188,7 +188,13 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
       '.terraco-m3-burger-line',
       '.terraco-m3-accordion-chevron',
     ];
-    const decorativeSelectors = ['.terraco-btn', '.terraco-journey-card', '.terraco-m3-chip'];
+    const decorativeSelectors = [
+      '.terraco-btn',
+      '.terraco-journey-card',
+      '.terraco-m3-chip',
+      '.terraco-m3-connected-group',
+      '.terraco-m3-connected-item',
+    ];
 
     const reducedMotionBlocks: AtRule[] = [];
     stylesRoot.walkAtRules('media', (atRule) => {
@@ -305,6 +311,25 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
     expect(getDeclarations(wrapTextRule!).get('white-space')?.value).toBe('normal');
     expect(getDeclarations(wrapTextRule!).get('overflow-wrap')?.value).toBe('anywhere');
     expect(getDeclarations(wrapTextRule!).get('min-width')?.value).toBe('0');
+
+    const connectedGroupRule = componentLayerRules.get('.terraco-m3-connected-group');
+    const connectedItemRule = componentLayerRules.get('.terraco-m3-connected-item');
+    expect(connectedGroupRule).toBeDefined();
+    expect(connectedItemRule).toBeDefined();
+    expect(getDeclarations(connectedGroupRule!).get('gap')?.value).toBe('3px');
+    expect(getDeclarations(connectedItemRule!).get('border-radius')?.value).toBe(
+      'var(--radius-sm)',
+    );
+
+    let activeChipScale: string | undefined;
+    tokensRoot.each((node) => {
+      if (node.type === 'rule' && node.selector === ':root') {
+        node.walkDecls('--scale-active-chip', (decl) => {
+          activeChipScale = decl.value;
+        });
+      }
+    });
+    expect(activeChipScale).toBe('1');
   });
 
   it('omits unreferenced typography and spacing tokens and dead mobile sheet animations while keeping native dialog animations', () => {

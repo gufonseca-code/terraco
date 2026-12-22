@@ -17,7 +17,12 @@ import {
   type LaunchFloorPlan,
   type LaunchMediaItem,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3ConnectedGroupDirective,
+  M3ConnectedGroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import { WhatsAppHandoffComponent } from '../shared/whatsapp-handoff.component';
 import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
@@ -66,6 +71,8 @@ export function shouldDisplayPlanAreaBadge(
     Option,
     M3ButtonDirective,
     M3ChipDirective,
+    M3ConnectedGroupDirective,
+    M3ConnectedGroupItemDirective,
     WhatsAppHandoffComponent,
     ExpiredTableNoticeComponent,
     ImageLightboxComponent,
@@ -109,19 +116,18 @@ export function shouldDisplayPlanAreaBadge(
 
         @if (categories().length > 2) {
           <div
-            role="group"
+            appM3ConnectedGroup
+            tone="canvas"
             aria-label="Filtrar plantas por tipologia"
-            class="mt-5 flex flex-wrap items-center gap-2"
+            class="mt-5"
           >
             @for (category of categories(); track category.name) {
               @let active = selectedCategory() === category.name;
               <button
                 type="button"
-                appM3Chip
-                tone="canvas"
+                appM3ConnectedGroupItem
                 [active]="active"
                 (click)="selectCategory(category.name)"
-                [attr.aria-pressed]="active"
                 class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium sm:min-h-[38px]"
               >
                 <span>{{ category.name }}</span>

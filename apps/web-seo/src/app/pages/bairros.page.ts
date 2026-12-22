@@ -14,7 +14,11 @@ import {
   ErrorStateComponent,
   type ErrorStateLink,
 } from '../components/shared/error-state.component';
-import { M3ChipDirective } from '../components/shared/m3-tactile.directives';
+import {
+  M3ChipDirective,
+  M3ConnectedGroupDirective,
+  M3ConnectedGroupItemDirective,
+} from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
@@ -163,6 +167,8 @@ function buildBairroCardAccessibility(
     NgOptimizedImage,
     RouterLink,
     M3ChipDirective,
+    M3ConnectedGroupDirective,
+    M3ConnectedGroupItemDirective,
     NavbarComponent,
     ErrorStateComponent,
     NextJourneyComponent,
@@ -218,19 +224,17 @@ function buildBairroCardAccessibility(
               class="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center sm:justify-between"
             >
               <div
-                role="group"
+                appM3ConnectedGroup
+                tone="light"
                 aria-label="Filtrar bairros por região ou disponibilidade"
-                class="flex flex-wrap items-center gap-2"
               >
                 @for (filter of filters; track filter.id) {
                   @let active = selectedFilter() === filter.id;
                   <button
                     type="button"
-                    appM3Chip
-                    tone="light"
+                    appM3ConnectedGroupItem
                     [active]="active"
                     (click)="setFilter(filter.id)"
-                    [attr.aria-pressed]="active"
                     class="inline-flex min-h-[44px] w-auto items-center gap-2 px-4 py-1.5 text-[13px] leading-[1.3] sm:min-h-[40px] sm:text-[14px]"
                   >
                     <span>{{ filter.label }}</span>

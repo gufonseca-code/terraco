@@ -61,7 +61,7 @@
   --scale-press: 0.95;
   --scale-press-chip: 0.94;
   --scale-press-icon: 0.94;
-  --scale-active-chip: 1.02;
+  --scale-active-chip: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,15 @@
-import { Directive, computed, input } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  computed,
+  contentChildren,
+  forwardRef,
+  inject,
+  input,
+} from '@angular/core';
 
 export type M3ChipTone = 'light' | 'canvas' | 'dark' | 'brand' | 'nav';
+export type M3ConnectedTone = 'light' | 'canvas' | 'dark';
 export type M3ButtonVariant = 'primary' | 'neutral' | 'tonal' | 'outline' | 'icon';
 
 const CHIP_TONE_CLASSES: Record<
@@ -32,9 +41,18 @@ const CHIP_TONE_CLASSES: Record<
   },
 };
 
+const CONNECTED_TONE_CLASSES: Record<
+  M3ConnectedTone,
+  { readonly active: string; readonly inactive: string }
+> = {
+  light: CHIP_TONE_CLASSES.light,
+  canvas: CHIP_TONE_CLASSES.canvas,
+  dark: CHIP_TONE_CLASSES.dark,
+};
+
 /**
  * Reusable Material 3 Expressive (M3E) selection/filter chip directive.
- * Applies pill-to-squircle shape morphing, spring scale feedback, and AA contrast tones.
+ * Applies pill-to-squircle shape morphing and AA contrast tones.
  */
 @Directive({
   selector: '[appM3Chip]',
@@ -53,6 +71,181 @@ export class M3ChipDirective {
       : palette.inactive;
     return `terraco-m3-chip cursor-pointer ${stateClasses}`;
   });
+}
+
+/**
+ * Material 3 Expressive (M3E) connected button group container.
+ * Joins mutually exclusive single-select segments with 3px gaps and outer pill corners.
+ */
+@Directive({
+  selector: '[appM3ConnectedGroup]',
+  host: {
+    role: 'group',
+    class: 'terraco-m3-connected-group',
+  },
+})
+export class M3ConnectedGroupDirective {
+  readonly tone = input<M3ConnectedTone>('light');
+}
+
+/**
+ * Segment button inside an `appM3ConnectedGroup`.
+ * Manages `aria-pressed`, pill corner morphing when active, and AA contrast tones.
+ */
+@Directive({
+  selector: '[appM3ConnectedGroupItem]',
+  host: {
+    '[class]': 'hostClasses()',
+    '[attr.aria-pressed]': 'active()',
+  },
+})
+export class M3ConnectedGroupItemDirective {
+  private readonly parentGroup = inject(M3ConnectedGroupDirective, { optional: true });
+
+  readonly active = input<boolean>(false);
+  readonly tone = input<M3ConnectedTone | undefined>(undefined);
+
+  protected readonly resolvedTone = computed<M3ConnectedTone>(
+    () => this.tone() ?? this.parentGroup?.tone() ?? 'light',
+  );
+
+  protected readonly hostClasses = computed(() => {
+    const palette = CONNECTED_TONE_CLASSES[this.resolvedTone()];
+    const stateClasses = this.active()
+      ? `terraco-m3-connected-item--active ${palette.active}`
+      : palette.inactive;
+    return `terraco-m3-connected-item cursor-pointer ${stateClasses}`;
+  });
+}
+
+/**
+ * Material 3 Expressive (M3E) ARIA tablist container with connected-group geometry
+ * and keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`) with wrap-around.
+ */
+@Directive({
+  selector: '[appM3Tablist]',
+  host: {
+    role: 'tablist',
+    class: 'terraco-m3-connected-group',
+    '(keydown)': 'onKeydown($event)',
+  },
+})
+export class M3TablistDirective {
+  readonly tone = input<M3ConnectedTone>('light');
+  readonly tabs = contentChildren<M3TabDirective>(forwardRef(() => M3TabDirective));
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    const enabledTabs = this.tabs().filter((tab) => !tab.isDisabled());
+    if (enabledTabs.length === 0) {
+      return;
+    }
+
+    const target = event.target as Node | null;
+    let currentIndex = enabledTabs.findIndex((tab) => target !== null && tab.containsNode(target));
+    if (currentIndex === -1) {
+      currentIndex = enabledTabs.findIndex((tab) => tab.selected());
+    }
+    if (currentIndex === -1) {
+      currentIndex = 0;
+    }
+
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        nextIndex = (currentIndex + 1) % enabledTabs.length;
+        break;
+      case 'ArrowLeft':
+        nextIndex = (currentIndex - 1 + enabledTabs.length) % enabledTabs.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = enabledTabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    enabledTabs[nextIndex]?.focusAndActivate();
+  }
+}
+
+/**
+ * Tab button inside an `appM3Tablist`.
+ * Manages `role="tab"`, `aria-selected`, `aria-controls`, roving `tabindex`, and connected styling.
+ */
+@Directive({
+  selector: '[appM3Tab]',
+  host: {
+    role: 'tab',
+    '[class]': 'hostClasses()',
+    '[attr.aria-selected]': 'selected()',
+    '[attr.aria-controls]': 'controls()',
+    '[attr.tabindex]': 'tabIndex()',
+  },
+})
+export class M3TabDirective {
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly tablist = inject(M3TablistDirective, { optional: true });
+
+  readonly selected = input<boolean>(false);
+  readonly controls = input<string | null>(null);
+  readonly tone = input<M3ConnectedTone | undefined>(undefined);
+
+  protected readonly resolvedTone = computed<M3ConnectedTone>(
+    () => this.tone() ?? this.tablist?.tone() ?? 'light',
+  );
+
+  protected readonly tabIndex = computed<number>(() => {
+    if (this.selected()) {
+      return 0;
+    }
+    if (!this.tablist) {
+      return -1;
+    }
+    const allTabs = this.tablist.tabs();
+    const hasAnySelected = allTabs.some((tab) => tab.selected());
+    if (!hasAnySelected) {
+      const firstEnabled = allTabs.find((tab) => !tab.isDisabled());
+      if (firstEnabled === this) {
+        return 0;
+      }
+    }
+    return -1;
+  });
+
+  protected readonly hostClasses = computed(() => {
+    const palette = CONNECTED_TONE_CLASSES[this.resolvedTone()];
+    const stateClasses = this.selected()
+      ? `terraco-m3-connected-item--active ${palette.active}`
+      : palette.inactive;
+    return `terraco-m3-connected-item cursor-pointer ${stateClasses}`;
+  });
+
+  isDisabled(): boolean {
+    const el = this.elementRef.nativeElement;
+    return (
+      (el as HTMLButtonElement).disabled === true ||
+      el.hasAttribute('disabled') ||
+      el.getAttribute('aria-disabled') === 'true'
+    );
+  }
+
+  containsNode(node: Node): boolean {
+    return this.elementRef.nativeElement.contains(node);
+  }
+
+  focusAndActivate(): void {
+    const el = this.elementRef.nativeElement;
+    el.focus();
+    el.click();
+  }
 }
 
 const BUTTON_VARIANT_CLASSES: Record<M3ButtonVariant, string> = {
