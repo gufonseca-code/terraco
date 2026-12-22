@@ -136,4 +136,46 @@ describe('LaunchFloorPlansComponent', () => {
     ) as HTMLElement | null;
     expect(priceLabel?.textContent?.trim()).toBe('A partir de');
   });
+
+  it('updates floor-plan-whatsapp-preview on plan and intent changes with exact wa.me text parity and WhatsApp-explicit CTAs', async () => {
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Simular entrada chip is removed and replaced by Condições e entrada
+    expect(root.textContent).not.toContain('Simular entrada');
+    expect(root.textContent).toContain('Condições e entrada');
+
+    // Every intent CTA explicitly names WhatsApp
+    for (const option of component.intentOptions) {
+      expect(option.ctaLabel).toContain('no WhatsApp');
+    }
+
+    const plansToCheck = component.plans().slice(0, 2);
+    expect(plansToCheck.length).toBe(2);
+
+    for (const plan of plansToCheck) {
+      component.selectPlan(plan.id);
+
+      for (const option of component.intentOptions) {
+        component.selectIntent(option.key);
+        await fixture.whenStable();
+
+        const preview = root.querySelector(
+          '[data-testid="floor-plan-whatsapp-preview"]',
+        ) as HTMLElement | null;
+        const handoff = preview?.closest('app-whatsapp-handoff') as HTMLElement | null;
+        const cta = handoff?.querySelector('a') as HTMLAnchorElement | null;
+
+        expect(preview).not.toBeNull();
+        expect(cta).not.toBeNull();
+        expect(cta!.textContent?.trim()).toBe(option.ctaLabel);
+        expect(cta!.textContent?.trim()).toContain('no WhatsApp');
+
+        const decodedText = new URL(cta!.href).searchParams.get('text');
+        expect(decodedText).toBe(component.activePlanWhatsappMessage());
+        expect(decodedText).toContain(plan.titulo);
+        expect(preview!.textContent?.trim()).toBe(`“${decodedText}”`);
+      }
+    }
+  });
 });

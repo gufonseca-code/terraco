@@ -34,6 +34,7 @@ import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directi
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
 import { ImageLoadedDirective } from '../shared/image-loaded.directive';
 import { ViewTransitionDirective } from '../shared/view-transition.directive';
+import { WhatsAppHandoffComponent } from '../shared/whatsapp-handoff.component';
 import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { FavoriteButtonComponent } from './favorite-button.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
@@ -125,6 +126,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
     M3ChipDirective,
     ImageLoadedDirective,
     ViewTransitionDirective,
+    WhatsAppHandoffComponent,
     ExpiredTableNoticeComponent,
     FavoriteButtonComponent,
     ImageLightboxComponent,
@@ -559,19 +561,15 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                 />
               }
 
-              <div class="space-y-2.5">
-                <a
-                  [href]="primaryWhatsappHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="hero-whatsapp-cta"
-                  appM3Button
-                  variant="primary"
-                  class="flex min-h-[44px] w-full items-center justify-center px-4 py-2 text-center text-[13px] leading-[1.25] sm:min-h-[48px] sm:px-6 sm:py-2.5 sm:text-[14px] sm:leading-[1.35]"
-                >
-                  Receber plantas e condições no WhatsApp
-                </a>
-              </div>
+              <app-whatsapp-handoff
+                [message]="primaryWhatsappMessage()"
+                ctaLabel="Receber plantas e condições no WhatsApp"
+                tone="light"
+                layout="compact-below"
+                buttonVariant="primary"
+                ctaTestId="hero-whatsapp-cta"
+                previewTestId="hero-whatsapp-preview"
+              />
             </div>
           </div>
         </div>
@@ -1309,23 +1307,14 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
               </div>
 
               <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
-                <p
-                  data-testid="launch-whatsapp-preview"
-                  class="max-w-[54ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
-                >
-                  “{{ selectedIntentMessage() }}”
-                </p>
-
-                <a
-                  [href]="whatsappHref()"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  appM3Button
-                  variant="primary"
-                  class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
-                >
-                  Abrir WhatsApp com esta mensagem
-                </a>
+                <app-whatsapp-handoff
+                  [message]="selectedIntentMessage()"
+                  ctaLabel="Abrir WhatsApp com esta mensagem"
+                  tone="dark"
+                  layout="band"
+                  buttonVariant="primary"
+                  previewTestId="launch-whatsapp-preview"
+                />
               </div>
             </div>
           </div>
@@ -1716,13 +1705,17 @@ export class PrimeViewLandingComponent {
     this.selectedIntentOption().buildMessage(this.item()),
   );
 
-  readonly primaryWhatsappHref = computed(() => {
+  readonly primaryWhatsappMessage = computed(() => {
     const currentItem = this.item();
-    return this.utmService.buildWhatsAppUrl(
+    return (
       currentItem.whatsappMensagem ||
-        `Oi! Gostaria de receber mais informações sobre o ${currentItem.nome} (${currentItem.bairro}).`,
+      `Oi! Gostaria de receber mais informações sobre o ${currentItem.nome} (${currentItem.bairro}).`
     );
   });
+
+  readonly primaryWhatsappHref = computed(() =>
+    this.utmService.buildWhatsAppUrl(this.primaryWhatsappMessage()),
+  );
 
   readonly whatsappHref = computed(() =>
     this.utmService.buildWhatsAppUrl(this.selectedIntentMessage()),

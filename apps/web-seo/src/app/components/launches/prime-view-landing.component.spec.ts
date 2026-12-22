@@ -537,7 +537,7 @@ describe('PrimeViewLandingComponent', () => {
     expect(root.querySelector('[data-testid="hero-mobile-gallery"]')).toBeNull();
   });
 
-  it('renders the main hero CTA as a WhatsApp link across all launches', async () => {
+  it('renders the main hero CTA as a WhatsApp link with exact quoted preview directly below across all launches', async () => {
     for (const launch of LANCAMENTOS) {
       fixture.componentRef.setInput('item', launch);
       await fixture.whenStable();
@@ -545,7 +545,12 @@ describe('PrimeViewLandingComponent', () => {
       const heroCta = fixture.nativeElement.querySelector(
         '[data-testid="hero-whatsapp-cta"]',
       ) as HTMLAnchorElement | null;
+      const heroPreview = fixture.nativeElement.querySelector(
+        '[data-testid="hero-whatsapp-preview"]',
+      ) as HTMLElement | null;
+
       expect(heroCta).not.toBeNull();
+      expect(heroPreview).not.toBeNull();
       expect(heroCta?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
       expect(heroCta?.getAttribute('target')).toBe('_blank');
       expect(heroCta?.getAttribute('rel')).toBe('noopener noreferrer');
@@ -554,7 +559,37 @@ describe('PrimeViewLandingComponent', () => {
       const expectedMessage =
         launch.whatsappMensagem ||
         `Oi! Gostaria de receber mais informações sobre o ${launch.nome} (${launch.bairro}).`;
-      expect(new URL(heroCta!.href).searchParams.get('text')).toBe(expectedMessage);
+      const decodedText = new URL(heroCta!.href).searchParams.get('text');
+      expect(decodedText).toBe(expectedMessage);
+      expect(component.primaryWhatsappMessage()).toBe(expectedMessage);
+      expect(heroPreview!.textContent?.trim()).toBe(`“${decodedText}”`);
+      expect(
+        Boolean(heroCta!.compareDocumentPosition(heroPreview!) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true);
+    }
+  });
+
+  it('keeps launch-whatsapp-preview identical to the encoded wa.me text across all bottom band intents', async () => {
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    for (const option of component.intentOptions) {
+      component.selectIntent(option.key);
+      await fixture.whenStable();
+
+      const preview = fixture.nativeElement.querySelector(
+        '[data-testid="launch-whatsapp-preview"]',
+      ) as HTMLElement | null;
+      const handoff = preview?.closest('app-whatsapp-handoff');
+      const link = handoff?.querySelector('a') as HTMLAnchorElement | null;
+
+      expect(preview).not.toBeNull();
+      expect(link).not.toBeNull();
+
+      const decodedText = new URL(link!.href).searchParams.get('text');
+      expect(decodedText).toBe(component.selectedIntentMessage());
+      expect(preview!.textContent?.trim()).toBe(`“${decodedText}”`);
     }
   });
 
