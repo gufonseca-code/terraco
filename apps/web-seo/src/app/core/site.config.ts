@@ -17,39 +17,16 @@ function resolveSiteUrl(fallback: string = DEFAULT_SITE_URL): string {
 
 export const SITE_URL = resolveSiteUrl();
 
-// Future plan: mobile app is not yet built. Keep links disabled.
-export const ENABLE_FLUTTER_APP_LINKS = false;
-
 export interface ContactChannelsConfig {
   readonly whatsapp: {
-    readonly enabled: boolean;
-    readonly label: string;
-    readonly description: string;
     readonly defaultMessage: string;
-  };
-  readonly email: {
-    readonly enabled: boolean;
-    readonly address: string;
-    readonly label: string;
-    readonly description: string;
-    readonly defaultSubject: string;
   };
 }
 
 export const SITE_CONTACT_CHANNELS: ContactChannelsConfig = {
   whatsapp: {
-    enabled: true,
-    label: 'WhatsApp',
-    description: 'Atendimento direto e sem burocracia',
     defaultMessage:
       'Olá! Vim pelo site da Terraço e gostaria de conversar sobre os lançamentos em Belo Horizonte.',
-  },
-  email: {
-    enabled: false,
-    address: '',
-    label: 'E-mail',
-    description: 'Envie sua mensagem por e-mail',
-    defaultSubject: 'Contato via Terraço',
   },
 };
 
