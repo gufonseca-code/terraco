@@ -281,24 +281,22 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
                 data-testid="floor-plan-stage"
                 class="relative flex min-h-[300px] items-center justify-center overflow-hidden rounded-md bg-elevated p-3 sm:min-h-[380px] sm:p-5"
               >
-                @for (currentPlan of [plan]; track currentPlan.id) {
-                  <button
-                    type="button"
-                    (click)="openActivePlanLightbox()"
-                    [attr.aria-label]="'Ampliar ' + currentPlan.titulo + ' em tela cheia'"
-                    class="flex h-full w-full cursor-zoom-in items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
-                  >
-                    <img
-                      data-testid="active-floor-plan-image"
-                      [src]="currentPlan.imagem"
-                      [alt]="currentPlan.alt"
-                      [attr.width]="currentPlan.width"
-                      [attr.height]="currentPlan.height"
-                      decoding="async"
-                      class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
-                    />
-                  </button>
-                }
+                <button
+                  type="button"
+                  (click)="openActivePlanLightbox()"
+                  [attr.aria-label]="'Ampliar ' + plan.titulo + ' em tela cheia'"
+                  class="flex h-full w-full cursor-zoom-in items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+                >
+                  <img
+                    data-testid="active-floor-plan-image"
+                    [src]="plan.imagem"
+                    [alt]="plan.alt"
+                    [attr.width]="plan.width"
+                    [attr.height]="plan.height"
+                    decoding="async"
+                    class="max-h-[340px] w-auto object-contain sm:max-h-[400px]"
+                  />
+                </button>
 
                 <button
                   type="button"

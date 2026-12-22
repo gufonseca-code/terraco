@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +6,7 @@ import {
   afterRenderEffect,
   computed,
   effect,
+  inject,
   input,
   linkedSignal,
   output,
@@ -17,6 +19,8 @@ import {
   closeModalDialog,
   isPointerOutsideElement,
   openModalDialog,
+  resolveFallbackLandmark,
+  restoreDialogFocus,
   supportsDialogClosedBy,
 } from '../shared/dialog.utils';
 import { M3ButtonDirective } from '../shared/m3-tactile.directives';
@@ -120,22 +124,82 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
           }
 
           <figure
+            #figureRef
             class="flex max-h-full max-w-full flex-col items-center justify-center px-0 sm:px-16"
           >
-            <img
-              #imageRef
-              data-testid="lightbox-image"
-              [src]="media.url"
-              [alt]="media.alt"
-              [attr.width]="media.width ?? null"
-              [attr.height]="media.height ?? null"
-              decoding="async"
-              draggable="false"
-              (load)="onImageLoad(media.url)"
-              (error)="onImageLoad(media.url)"
-              [style.transform]="imageTransform()"
-              [class]="imageClasses()"
-            />
+            @if (hasImageError()) {
+              <div
+                role="alert"
+                data-testid="lightbox-error"
+                class="flex w-full max-w-md flex-col items-center rounded-2xl border border-ink-inverse/10 bg-ink/95 px-8 py-10 text-center shadow-floating sm:py-12"
+              >
+                <div
+                  class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-ink-inverse/10 bg-ink-inverse/5 text-ink-inverse/60"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-7 w-7"
+                  >
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <path d="M21 15l-5-5L5 21" />
+                    <line x1="2" x2="22" y1="2" y2="22" />
+                  </svg>
+                </div>
+
+                <p class="text-base font-medium tracking-tight text-ink-inverse/95">
+                  Não foi possível carregar a imagem.
+                </p>
+                <p class="mt-2 text-sm leading-relaxed text-ink-inverse/60">
+                  Verifique sua conexão e tente novamente.
+                </p>
+
+                <button
+                  type="button"
+                  appM3Button
+                  variant="tonal"
+                  data-testid="lightbox-retry"
+                  (click)="retryImageLoad()"
+                  class="mt-7 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink-inverse px-5 py-2.5 text-sm font-medium text-ink shadow-xs hover:bg-ink-inverse/90"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="h-4 w-4"
+                  >
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <polyline points="21 3 21 9 15 9" />
+                  </svg>
+                  <span>Tentar novamente</span>
+                </button>
+              </div>
+            } @else {
+              <img
+                #imageRef
+                data-testid="lightbox-image"
+                [src]="currentImageSrc()"
+                [alt]="media.alt"
+                [attr.width]="media.width ?? null"
+                [attr.height]="media.height ?? null"
+                decoding="async"
+                draggable="false"
+                (load)="onImageLoad(media.url)"
+                (error)="onImageError(media.url)"
+                [style.transform]="imageTransform()"
+                [class]="imageClasses()"
+              />
+            }
           </figure>
 
           @if (isImageLoading()) {
@@ -261,9 +325,10 @@ const DOUBLE_TAP_MAX_DIST_PX = 32;
                 appM3Button
                 variant="icon"
                 (click)="resetZoom()"
+                [disabled]="hasImageError()"
                 [attr.aria-label]="zoomResetAriaLabel()"
                 data-testid="lightbox-zoom-reset"
-                class="inline-flex min-h-[44px] min-w-[52px] items-center justify-center px-2 text-xs font-medium text-ink-inverse tabular-nums hover:bg-ink-inverse/15"
+                class="inline-flex min-h-[44px] min-w-[52px] items-center justify-center px-2 text-xs font-medium text-ink-inverse tabular-nums hover:bg-ink-inverse/15 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {{ zoomPercent() }}%
               </button>
@@ -458,12 +523,16 @@ export class ImageLightboxComponent {
 
   readonly panStepPx = PAN_STEP_PX;
 
+  private readonly document = inject(DOCUMENT);
   private readonly loadedUrl = signal<string | null>(null);
+  private readonly failedUrl = signal<string | null>(null);
+  private readonly retryNonce = signal<number>(0);
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogRef');
   private readonly closeButtonRef = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   private readonly zoomResetButtonRef = viewChild<ElementRef<HTMLButtonElement>>('zoomResetButton');
   private readonly panControlsRef = viewChild<ElementRef<HTMLDivElement>>('panControlsRef');
   private readonly stageRef = viewChild<ElementRef<HTMLDivElement>>('stageRef');
+  private readonly figureRef = viewChild<ElementRef<HTMLElement>>('figureRef');
   private readonly imageRef = viewChild<ElementRef<HTMLImageElement>>('imageRef');
 
   readonly totalImages = computed(() => this.images().length);
@@ -476,14 +545,33 @@ export class ImageLightboxComponent {
     return list[idx] ?? null;
   });
 
+  readonly currentImageSrc = computed<string | null>(() => {
+    const url = this.currentImage()?.url;
+    if (!url) return null;
+    const nonce = this.retryNonce();
+    if (nonce === 0) {
+      return url;
+    }
+    const hashIndex = url.indexOf('#');
+    const base = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+    const hash = hashIndex >= 0 ? url.slice(hashIndex) : '';
+    const separator = base.includes('?') ? '&' : '?';
+    return `${base}${separator}retry=${nonce}${hash}`;
+  });
+
+  readonly hasImageError = computed(() => {
+    const url = this.currentImage()?.url;
+    return this.isOpen() && !!url && this.failedUrl() === url;
+  });
+
   readonly isImageLoading = computed(() => {
     const url = this.currentImage()?.url;
-    return this.isOpen() && !!url && this.loadedUrl() !== url;
+    return this.isOpen() && !!url && this.loadedUrl() !== url && this.failedUrl() !== url;
   });
 
   readonly isZoomed = computed(() => this.zoomScale() > MIN_ZOOM);
-  readonly canZoomIn = computed(() => this.zoomScale() < MAX_ZOOM);
-  readonly canZoomOut = computed(() => this.zoomScale() > MIN_ZOOM);
+  readonly canZoomIn = computed(() => !this.hasImageError() && this.zoomScale() < MAX_ZOOM);
+  readonly canZoomOut = computed(() => !this.hasImageError() && this.zoomScale() > MIN_ZOOM);
   readonly zoomPercent = computed(() => Math.round(this.zoomScale() * 100));
   readonly zoomResetAriaLabel = computed(() => `${this.zoomPercent()}%, redefinir zoom`);
 
@@ -523,6 +611,8 @@ export class ImageLightboxComponent {
   private pressedOutsideDialog = false;
   private closeEmitted = false;
   private suppressNextBackdropClick = false;
+  private returnFocusElement: HTMLElement | null = null;
+  private shouldRestoreFocus = false;
   private readonly activePointers = new Map<number, { x: number; y: number }>();
   private dragStartX = 0;
   private dragStartY = 0;
@@ -542,6 +632,8 @@ export class ImageLightboxComponent {
       if (open) {
         this.closeEmitted = false;
       }
+      this.failedUrl.set(null);
+      this.retryNonce.set(0);
       this.resetZoom();
     });
 
@@ -553,11 +645,23 @@ export class ImageLightboxComponent {
         const media = this.currentImage();
         const shouldOpen = this.isOpen() && media !== null;
         if (shouldOpen) {
+          if (!dialog.open) {
+            const active = this.document.activeElement;
+            this.returnFocusElement =
+              active instanceof HTMLElement &&
+              active !== this.document.body &&
+              active !== this.document.documentElement &&
+              !dialog.contains(active)
+                ? active
+                : null;
+            this.shouldRestoreFocus = true;
+          }
           openModalDialog(dialog, {
             initialFocus: this.closeButtonRef()?.nativeElement,
           });
         } else {
           closeModalDialog(dialog);
+          this.restoreFocusAfterClose();
         }
 
         const img = this.imageRef()?.nativeElement;
@@ -623,8 +727,29 @@ export class ImageLightboxComponent {
 
   onImageLoad(url: string): void {
     if (this.currentImage()?.url === url) {
+      this.failedUrl.set(null);
       this.loadedUrl.set(url);
     }
+  }
+
+  onImageError(url: string): void {
+    if (this.currentImage()?.url === url) {
+      if (this.loadedUrl() === url) {
+        this.loadedUrl.set(null);
+      }
+      this.failedUrl.set(url);
+      this.resetZoom();
+    }
+  }
+
+  retryImageLoad(): void {
+    const url = this.currentImage()?.url;
+    if (!url) return;
+    if (this.loadedUrl() === url) {
+      this.loadedUrl.set(null);
+    }
+    this.failedUrl.set(null);
+    this.retryNonce.update((nonce) => nonce + 1);
   }
 
   onDialogPointerDown(event: PointerEvent): void {
@@ -656,7 +781,11 @@ export class ImageLightboxComponent {
       return;
     }
     const target = event.target;
-    if (target === this.dialogRef()?.nativeElement || target === this.stageRef()?.nativeElement) {
+    if (
+      target === this.dialogRef()?.nativeElement ||
+      target === this.stageRef()?.nativeElement ||
+      target === this.figureRef()?.nativeElement
+    ) {
       this.close();
     }
   }
@@ -848,6 +977,9 @@ export class ImageLightboxComponent {
   }
 
   private applyZoom(rawScale: number): void {
+    if (this.hasImageError()) {
+      return;
+    }
     const nextScale = Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, rawScale)) * 100) / 100;
     if (nextScale <= MIN_ZOOM + 0.01) {
       this.zoomScale.set(MIN_ZOOM);
@@ -886,7 +1018,17 @@ export class ImageLightboxComponent {
     }
     this.closeEmitted = true;
     this.resetZoom();
+    this.restoreFocusAfterClose();
     this.closed.emit();
+  }
+
+  private restoreFocusAfterClose(): void {
+    if (!this.shouldRestoreFocus) {
+      return;
+    }
+    this.shouldRestoreFocus = false;
+    restoreDialogFocus(this.returnFocusElement, resolveFallbackLandmark(this.document));
+    this.returnFocusElement = null;
   }
 
   private restoreFocusFromPanControls(): void {

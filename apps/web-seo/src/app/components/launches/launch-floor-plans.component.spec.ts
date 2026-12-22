@@ -178,6 +178,47 @@ describe('LaunchFloorPlansComponent', () => {
     expect(tabelaText).toContain('a partir de');
   });
 
+  it('keeps the stage trigger button mounted across plan switches inside the lightbox and restores focus on close', async () => {
+    await fixture.whenStable();
+
+    const stage = fixture.nativeElement.querySelector(
+      '[data-testid="floor-plan-stage"]',
+    ) as HTMLElement;
+    const triggerButton = stage.querySelector('button') as HTMLButtonElement;
+    expect(triggerButton).not.toBeNull();
+
+    triggerButton.focus();
+    expect(document.activeElement).toBe(triggerButton);
+
+    triggerButton.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(true);
+
+    const nextButton = fixture.nativeElement.querySelector(
+      'app-image-lightbox button[aria-label="Próxima imagem"]',
+    ) as HTMLButtonElement | null;
+    expect(nextButton).not.toBeNull();
+    nextButton?.click();
+    await fixture.whenStable();
+
+    expect(component.selectedPlanId()).toBe('prime-view-tipo-51');
+    const stageButtonAfterSwitch = stage.querySelector('button') as HTMLButtonElement;
+    expect(stageButtonAfterSwitch).toBe(triggerButton);
+    expect(triggerButton.isConnected).toBe(true);
+    expect(triggerButton.getAttribute('aria-label')).toBe('Ampliar Tipo 51,67 m² em tela cheia');
+
+    const closeButton = fixture.nativeElement.querySelector(
+      'app-image-lightbox button[aria-label="Fechar galeria"]',
+    ) as HTMLButtonElement | null;
+    expect(closeButton).not.toBeNull();
+    closeButton?.click();
+    await fixture.whenStable();
+
+    expect(component.lightboxOpen()).toBe(false);
+    expect(document.activeElement).toBe(triggerButton);
+  });
+
   it('updates floor-plan-whatsapp-preview on plan and intent changes with exact wa.me text parity and WhatsApp-explicit CTAs', async () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
