@@ -668,7 +668,7 @@ export class BairroDetailPageComponent {
     const list: JourneyDestination[] = [
       {
         title: 'Catálogo completo em BH',
-        description: 'Compare todos os lançamentos com plantas, metragens e condições abertas.',
+        description: 'Compare todos os lançamentos com plantas, metragens e valores de referência.',
         actionLabel: 'Ver lançamentos',
         route: '/lancamentos',
       },

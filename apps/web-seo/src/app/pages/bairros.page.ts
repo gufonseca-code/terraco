@@ -14,12 +14,13 @@ import {
   ErrorStateComponent,
   type ErrorStateLink,
 } from '../components/shared/error-state.component';
-import { M3ButtonDirective, M3ChipDirective } from '../components/shared/m3-tactile.directives';
+import { M3ChipDirective } from '../components/shared/m3-tactile.directives';
 import {
   type JourneyDestination,
   NextJourneyComponent,
 } from '../components/shared/next-journey.component';
 import { ViewTransitionDirective } from '../components/shared/view-transition.directive';
+import { WhatsAppHandoffComponent } from '../components/shared/whatsapp-handoff.component';
 import { type BairroListSummary, type BairroMedia } from '../core/bairros.data';
 import { BairrosService } from '../core/bairros.service';
 import { type LancamentoListSummary } from '../core/lancamentos.data';
@@ -151,12 +152,12 @@ function buildBairroCardAccessibility(
   imports: [
     NgOptimizedImage,
     RouterLink,
-    M3ButtonDirective,
     M3ChipDirective,
     NavbarComponent,
     ErrorStateComponent,
     NextJourneyComponent,
     ViewTransitionDirective,
+    WhatsAppHandoffComponent,
     FooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -441,23 +442,15 @@ function buildBairroCardAccessibility(
                 </div>
 
                 <div class="mt-6 border-t border-ink-inverse/15 pt-5 sm:mt-7 sm:pt-6">
-                  <p
-                    data-testid="bairros-whatsapp-preview"
-                    class="max-w-[56ch] border-l-2 border-highlight pl-4 text-[15px] font-normal leading-[1.55] text-ink-inverse/90"
-                  >
-                    {{ selectedProfile().summary }}
-                  </p>
-
-                  <a
-                    [href]="decisionWhatsappHref()"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    appM3Button
-                    variant="primary"
-                    class="mt-5 inline-flex min-h-[46px] w-fit items-center justify-center px-6 py-2.5 text-[14px] leading-[1.35]"
-                  >
-                    Comparar bairros no WhatsApp
-                  </a>
+                  <app-whatsapp-handoff
+                    [message]="selectedProfile().whatsappMessage"
+                    [contextNote]="selectedProfile().summary"
+                    ctaLabel="Comparar bairros no WhatsApp"
+                    tone="dark"
+                    layout="band"
+                    buttonVariant="primary"
+                    previewTestId="bairros-whatsapp-preview"
+                  />
                 </div>
               </div>
             </div>
