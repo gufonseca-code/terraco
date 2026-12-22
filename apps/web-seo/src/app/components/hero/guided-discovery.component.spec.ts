@@ -112,17 +112,38 @@ describe('GuidedDiscoveryComponent', () => {
     expect(component.ctaQueryParams()).toEqual({ tipologia: '2 quartos com suíte' });
   });
 
-  it('matches 3 launches for Studio ou 1 quarto and passes canonical typology in ctaQueryParams', async () => {
+  it('matches all 4 launches for Studio ou 1 quarto including Prime View and passes canonical typology in ctaQueryParams', async () => {
     component.toggleTipologia('Studio ou 1 quarto');
     await fixture.whenStable();
 
     expect(component.matchedLancamentos().map((item) => item.nome)).toEqual([
+      'Prime View',
       'Upside Square',
       'Horizon',
       'Brumadinho 165',
     ]);
-    expect(component.ctaLabel()).toBe('Ver 3 lançamentos recomendados');
+    expect(component.ctaLabel()).toBe('Ver 4 lançamentos recomendados');
     expect(component.ctaQueryParams()).toEqual({ tipologia: 'Studio ou 1 quarto' });
+  });
+
+  it('matches Horizon and Prime View for Sair do aluguel with entradaMinima reasons and excludes Brumadinho 165', async () => {
+    component.toggleObjetivo('Sair do aluguel');
+    await fixture.whenStable();
+
+    expect(component.matchedLancamentos().map((item) => item.nome)).toEqual([
+      'Horizon',
+      'Prime View',
+    ]);
+    expect(component.ctaLabel()).toBe('Ver 2 lançamentos recomendados');
+    expect(component.ctaQueryParams()).toEqual({ objetivo: 'Sair do aluguel' });
+
+    const matches = component.inlineMatches();
+    expect(matches).toHaveLength(2);
+    expect(matches[0].reason).toContain('22.566');
+    expect(matches[1].reason).toContain('38.774');
+    expect(matches.every((match) => !match.reason.includes('fluxo facilitado na planta'))).toBe(
+      true,
+    );
   });
 
   it('previews Brumadinho 165 when Prado is selected and hands off bairro=Prado', async () => {
