@@ -65,24 +65,6 @@
   --color-error-fg: #b9382e;
   --color-error-bg: #fde8e6;
 
-  /* Tipografia (Escala e Métricas) */
-  --text-display-xl: 3rem; /* 48px */
-  --text-display-lg: 2.25rem; /* 36px */
-  --text-heading-md: 1.5rem; /* 24px */
-  --text-body-md: 1rem; /* 16px */
-  --text-ui-label: 0.875rem; /* 14px */
-  --text-ui-meta: 0.8125rem; /* 13px */
-
-  --leading-display-xl: 1.06;
-  --leading-display-lg: 1.12;
-  --leading-heading-md: 1.2;
-  --leading-body-md: 1.55;
-  --leading-ui-label: 1.35;
-  --leading-ui-meta: 1.4;
-
-  --tracking-display-xl: -0.03em;
-  --tracking-display-lg: -0.025em;
-
   /* Raios de Borda (Escala M3 Expressive) */
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -93,15 +75,6 @@
   --radius-lg: 24px;
   --radius-xl: 28px;
   --radius-pill: 9999px;
-
-  /* Espaçamento */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
-  --space-3xl: 64px;
 
   /* Sombras Quentes (nunca cinza frio ou preto puro) */
   --shadow-chip: 0 2px 8px -2px rgba(30, 29, 27, 0.08);
@@ -518,7 +491,7 @@ blockquote {
   transform: translateY(-4px) rotate(-45deg);
 }
 
-/* Folha flutuante mobile da navbar (entrada/saída suave só com transform + opacity) */
+/* Folha flutuante mobile da navbar (entrada suave só com transform + opacity) */
 @keyframes terraco-m3-sheet-in {
   from {
     opacity: 0;
@@ -530,28 +503,10 @@ blockquote {
   }
 }
 
-@keyframes terraco-m3-sheet-out {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -8px, 0) scale(0.985);
-  }
-}
-
-.terraco-m3-sheet-enter,
 .terraco-mobile-sheet-dialog[open] {
   transform-origin: top center;
   will-change: transform, opacity;
   animation: terraco-m3-sheet-in 240ms var(--ease-enter) both;
-}
-
-.terraco-m3-sheet-leave {
-  transform-origin: top center;
-  will-change: transform, opacity;
-  animation: terraco-m3-sheet-out 160ms var(--ease-ui) both;
 }
 
 /* M3 Expressive: Icon Action Button (circle -> 14px/12px squircle on hover/press) */
@@ -1395,8 +1350,6 @@ blockquote {
   .terraco-toolbar-leave,
   .terraco-dropdown-panel-enter,
   .terraco-dropdown-panel-leave,
-  .terraco-m3-sheet-enter,
-  .terraco-m3-sheet-leave,
   .terraco-mobile-sheet-dialog[open] {
     animation: none !important;
     transform: none !important;
