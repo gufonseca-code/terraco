@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,14 +11,15 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ConsentService } from '../../core/consent.service';
-import { FavoritesService } from '../../core/favorites.service';
+import { FixedBannerOffsetService } from '../../core/fixed-banner-offset.service';
+import { resolveFallbackLandmark, restoreDialogFocus } from '../shared/dialog.utils';
 
 @Component({
   selector: 'app-consent-banner',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'onDocumentEscape()',
+    '(document:keydown.escape)': 'onDocumentEscape($event)',
   },
   template: `
     @if (consentService.bannerOpen()) {
@@ -31,7 +33,7 @@ import { FavoritesService } from '../../core/favorites.service';
           (keydown.escape)="onDismiss()"
           animate.enter="terraco-toolbar-enter"
           animate.leave="terraco-toolbar-leave"
-          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/40 bg-canvas p-4 text-ink shadow-floating outline-none motion-reduce:animate-none sm:max-w-5xl sm:px-5 sm:py-2.5"
+          class="pointer-events-auto relative mx-auto w-full max-w-2xl rounded-2xl border border-border-strong/40 bg-canvas p-4 text-ink shadow-floating motion-reduce:animate-none sm:max-w-5xl sm:px-5 sm:py-2.5"
         >
           <div class="flex items-center justify-between gap-3">
             <div class="flex min-w-0 flex-wrap items-center gap-2.5">
@@ -168,58 +170,34 @@ import { FavoritesService } from '../../core/favorites.service';
 })
 export class ConsentBannerComponent {
   protected readonly consentService = inject(ConsentService);
-  private readonly favoritesService = inject(FavoritesService);
+  private readonly fixedBannerOffset = inject(FixedBannerOffsetService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   protected readonly isAccepted = computed(() => this.consentService.status() === 'accepted');
   protected readonly isDeclined = computed(() => this.consentService.status() === 'declined');
   protected readonly isReopened = computed(() => this.consentService.status() !== 'pending');
-  private readonly hasActiveTrayConsumer = computed(
-    () => this.favoritesService.favorites().length > 0 || this.favoritesService.canUndoClear(),
-  );
   private readonly bannerContainerRef = viewChild<ElementRef<HTMLElement>>('bannerContainer');
   private readonly bannerRef = viewChild<ElementRef<HTMLElement>>('bannerRef');
   private wasOpen = false;
   private lastFocusRequestId = 0;
-  private lastBannerHeight: number | null = null;
+  private pendingFocusRestore = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
-      this.clearBannerHeightVar();
+      this.fixedBannerOffset.clearBanner('consent');
     });
 
     afterRenderEffect((onCleanup) => {
       const isOpen = this.consentService.bannerOpen();
       const container = this.bannerContainerRef()?.nativeElement;
-      const hasTrayConsumer = this.hasActiveTrayConsumer();
 
-      if (!isOpen || !container || !hasTrayConsumer) {
-        this.clearBannerHeightVar();
+      if (!isOpen || !container) {
+        this.fixedBannerOffset.clearBanner('consent');
         return;
       }
 
-      if (typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver((entries) => {
-          const entry = entries.at(-1);
-          if (!entry) {
-            return;
-          }
-
-          const borderBoxHeight = entry.borderBoxSize?.[0]?.blockSize;
-          const rawHeight =
-            typeof borderBoxHeight === 'number'
-              ? borderBoxHeight
-              : typeof entry.contentRect?.height === 'number'
-                ? entry.contentRect.height
-                : container.getBoundingClientRect().height;
-
-          this.setBannerHeightVar(rawHeight);
-        });
-        observer.observe(container);
-        onCleanup(() => observer.disconnect());
-        return;
-      }
-
-      this.setBannerHeightVar(container.getBoundingClientRect().height);
+      const cleanup = this.fixedBannerOffset.observeBanner('consent', container);
+      onCleanup(cleanup);
     });
 
     afterRenderEffect(() => {
@@ -239,9 +217,15 @@ export class ConsentBannerComponent {
       } else if (!isOpen) {
         if (this.wasOpen) {
           this.wasOpen = false;
+          const shouldRestore = this.pendingFocusRestore;
+          this.pendingFocusRestore = false;
           const trigger = this.consentService.consumeTriggerElement();
-          if (trigger?.isConnected) {
-            trigger.focus();
+          if (shouldRestore || trigger?.isConnected) {
+            restoreDialogFocus(
+              trigger,
+              resolveFallbackLandmark(this.document),
+              this.document.querySelector<HTMLElement>('.skip-link'),
+            );
           }
         }
       }
@@ -249,43 +233,31 @@ export class ConsentBannerComponent {
   }
 
   protected onAccept(): void {
+    this.pendingFocusRestore = true;
     this.consentService.accept();
   }
 
   protected onDecline(): void {
+    this.pendingFocusRestore = true;
     this.consentService.decline();
   }
 
   protected onDismiss(): void {
+    this.pendingFocusRestore = true;
     this.consentService.dismiss();
   }
 
   protected onPrivacyLinkClick(): void {
+    this.pendingFocusRestore = false;
     this.consentService.closeBanner();
   }
 
-  protected onDocumentEscape(): void {
+  protected onDocumentEscape(event?: Event): void {
+    if (event?.defaultPrevented || this.document.querySelector('dialog[open]')) {
+      return;
+    }
     if (this.consentService.bannerOpen()) {
       this.onDismiss();
     }
-  }
-
-  private setBannerHeightVar(rawHeight: number): void {
-    const height = Math.ceil(rawHeight);
-    if (height <= 0 || height === this.lastBannerHeight || typeof document === 'undefined') {
-      return;
-    }
-
-    document.documentElement.style.setProperty('--terraco-consent-banner-height', `${height}px`);
-    this.lastBannerHeight = height;
-  }
-
-  private clearBannerHeightVar(): void {
-    if (this.lastBannerHeight === null || typeof document === 'undefined') {
-      return;
-    }
-
-    document.documentElement.style.removeProperty('--terraco-consent-banner-height');
-    this.lastBannerHeight = null;
   }
 }

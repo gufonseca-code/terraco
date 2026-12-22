@@ -381,6 +381,33 @@ describe('semantic focus and non-text contrast token system', () => {
     expect(searchInputRule).toBeDefined();
     expect(getDeclarations(searchInputRule!).get('outline')?.value).toBe('2px solid transparent');
   });
+
+  it('sets root scroll-padding-bottom and body padding-bottom from --terraco-bottom-banner-height', () => {
+    let htmlRule: Rule | undefined;
+    let bodyRule: Rule | undefined;
+
+    stylesRoot.each((node) => {
+      if (node.type !== 'rule') {
+        return;
+      }
+      if (node.selector === 'html') {
+        htmlRule = node;
+      }
+      if (node.selector === 'body') {
+        bodyRule = node;
+      }
+    });
+
+    expect(htmlRule).toBeDefined();
+    expect(getDeclarations(htmlRule!).get('scroll-padding-bottom')?.value).toBe(
+      'calc(var(--terraco-bottom-banner-height, 0px) + 1rem)',
+    );
+
+    expect(bodyRule).toBeDefined();
+    expect(getDeclarations(bodyRule!).get('padding-bottom')?.value).toBe(
+      'var(--terraco-bottom-banner-height, 0px)',
+    );
+  });
 });
 
 describe('Google Fonts axis configuration in index.html', () => {
