@@ -68,6 +68,12 @@ describe('validatePrerenderedHtml', () => {
     assert.match(reasons[0], /noindex/i);
   });
 
+  it('allows robots noindex, follow when allowNoindex is true', () => {
+    const html =
+      '<html><head><title>Comparar lançamentos | Terraço</title><meta name="robots" content="noindex, follow"></head></html>';
+    assert.deepEqual(validatePrerenderedHtml(html, { allowNoindex: true }), []);
+  });
+
   it('rejects robots noindex meta tag with reversed attributes, single quotes, extra whitespace, and uppercase', () => {
     const html = [
       '<html><head><title>Ok</title>',

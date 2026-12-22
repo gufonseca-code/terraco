@@ -24,7 +24,7 @@ describe('LaunchCardComponent', () => {
     fixture = TestBed.createComponent(LaunchCardComponent);
   });
 
-  it('consolidates navigation into a single stretched heading link and exposes exactly two tab stops', async () => {
+  it('consolidates navigation into a single stretched heading link and exposes share and favorite buttons above it', async () => {
     const primeView = getLaunchBySlug('prime-view');
     fixture.componentRef.setInput('launch', primeView);
     await fixture.whenStable();
@@ -41,9 +41,11 @@ describe('LaunchCardComponent', () => {
     expect(anchors[0].className).toContain('after:inset-0');
 
     const buttons = Array.from(root.querySelectorAll('button') as NodeListOf<HTMLButtonElement>);
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0].closest('app-favorite-button')).not.toBeNull();
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0].closest('app-share-button')).not.toBeNull();
     expect(buttons[0].closest('.z-20')).not.toBeNull();
+    expect(buttons[1].closest('app-favorite-button')).not.toBeNull();
+    expect(buttons[1].closest('.z-20')).not.toBeNull();
 
     expect(root.textContent).toContain('Conhecer lançamento');
   });
@@ -82,7 +84,7 @@ describe('LaunchCardComponent', () => {
     expect(article?.classList.contains('terraco-reveal-delay')).toBe(false);
   });
 
-  it('does not activate ViewTransitionStateService when pressing the favorite button', async () => {
+  it('does not activate ViewTransitionStateService when pressing the favorite or share buttons', async () => {
     const primeView = getLaunchBySlug('prime-view');
     fixture.componentRef.setInput('launch', primeView);
     await fixture.whenStable();
@@ -91,10 +93,16 @@ describe('LaunchCardComponent', () => {
     const favButton = fixture.nativeElement.querySelector(
       'app-favorite-button button',
     ) as HTMLButtonElement | null;
+    const shareButton = fixture.nativeElement.querySelector(
+      'app-share-button button',
+    ) as HTMLButtonElement | null;
     expect(favButton).not.toBeNull();
+    expect(shareButton).not.toBeNull();
 
     favButton?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     favButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    shareButton?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    shareButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
 
     expect(state.activeSlug()).toBeNull();

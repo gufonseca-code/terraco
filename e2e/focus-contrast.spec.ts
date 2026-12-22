@@ -156,7 +156,7 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
     }
   });
 
-  test('launch cards expose two tab stops with high-contrast heading link focus and non-navigating favorite toggle on / and /lancamentos', async ({
+  test('launch cards expose three tab stops with high-contrast heading link focus and non-navigating favorite toggle on / and /lancamentos', async ({
     page,
   }) => {
     for (const route of ['/', '/lancamentos']) {
@@ -172,9 +172,11 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
       await expect(card).toBeVisible();
       await card.scrollIntoViewIfNeeded();
 
-      // Exactly 2 tab stops per card: 1 heading link + 1 favorite button
+      // Exactly 3 tab stops per card: 1 heading link + 1 share button + 1 favorite button
       await expect(card.locator('a')).toHaveCount(1);
-      await expect(card.locator('button')).toHaveCount(1);
+      await expect(card.locator('button')).toHaveCount(2);
+      await expect(card.locator('app-share-button button')).toHaveCount(1);
+      await expect(card.locator('app-favorite-button button')).toHaveCount(1);
 
       const headingLink = card.locator('a').first();
       await headingLink.focus();
