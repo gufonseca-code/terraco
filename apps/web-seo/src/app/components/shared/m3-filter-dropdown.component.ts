@@ -20,6 +20,8 @@ import {
 export interface M3FilterDropdownOption {
   readonly value: string;
   readonly label: string;
+  readonly caption?: string;
+  readonly pinned?: boolean;
 }
 
 export type M3FilterDropdownTriggerVariant = 'filter' | 'sort';
@@ -87,11 +89,18 @@ const DEFAULT_DROPDOWN_MIN_WIDTH_PX = 220;
             ngOption
             [value]="option.value"
             [label]="option.label"
-            [class]="optionClass(isOptionSelected(option.value))"
+            [class]="optionClass(isOptionSelected(option.value), option.pinned)"
           >
-            <span>{{ option.label }}</span>
+            <span class="flex flex-col">
+              <span>{{ option.label }}</span>
+              @if (option.caption) {
+                <span class="text-[11px] font-normal leading-[1.3] text-[#1C1B19]/70">
+                  {{ option.caption }}
+                </span>
+              }
+            </span>
             @if (isOptionSelected(option.value)) {
-              <span aria-hidden="true" class="font-semibold text-[#F06A36]">✓</span>
+              <span aria-hidden="true" class="shrink-0 font-semibold text-[#F06A36]">✓</span>
             }
           </li>
         }
@@ -186,12 +195,15 @@ export class M3FilterDropdownComponent {
     return this.selectedValue() === value;
   }
 
-  protected optionClass(selected: boolean): string {
+  protected optionClass(selected: boolean, pinned = false): string {
     const base =
       'terraco-dropdown-option flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[12px] px-3 py-2 text-left text-[13px] text-[#1C1B19] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1C1B19] focus-visible:outline-offset-[-2px] motion-reduce:transition-none motion-reduce:active:scale-100 cursor-pointer sm:min-h-[38px]';
+    const divider = pinned
+      ? ' relative mb-2 after:pointer-events-none after:absolute after:inset-x-2 after:-bottom-1 after:h-px after:bg-[#1C1B19]/10'
+      : '';
     return selected
-      ? `${base} bg-[#F3EFE6] font-medium`
-      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]`;
+      ? `${base} bg-[#F3EFE6] font-medium${divider}`
+      : `${base} font-normal hover:bg-[#F3EFE6] data-[active=true]:bg-[#F3EFE6]${divider}`;
   }
 
   protected onTriggerClick(event: Event): void {

@@ -43,7 +43,6 @@ import {
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
-import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
 
@@ -91,7 +90,6 @@ type DropdownMenuKey = 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' |
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
-    ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -122,7 +120,6 @@ type DropdownMenuKey = 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' |
           <header class="max-w-2xl space-y-3">
             <h1
               id="lancamentos-heading"
-              appViewTransition="page-heading"
               class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
             >
               Lançamentos em Belo Horizonte
@@ -155,12 +152,12 @@ type DropdownMenuKey = 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' |
                 />
 
                 <div #filtersContainerRef class="flex flex-wrap items-center gap-2">
-                  @if (quickNeighborhoods().length > 0) {
+                  @if (quickNeighborhoods().length > 0 || hasActiveNeighborhood()) {
                     <app-m3-filter-dropdown
                       listboxId="bairro-filter-listbox"
                       listboxAriaLabel="Filtrar por bairro"
                       [triggerLabel]="selectedNeighborhoodLabel()"
-                      [options]="neighborhoodDropdownOptions()"
+                      [options]="visibleNeighborhoodOptions()"
                       [selectedValue]="selectedNeighborhoodOptionValue()"
                       [active]="hasActiveNeighborhood()"
                       [open]="openMenu() === 'neighborhood'"
@@ -173,9 +170,9 @@ type DropdownMenuKey = 'neighborhood' | 'tipologia' | 'priceTier' | 'objetivo' |
                     listboxId="tipologia-filter-listbox"
                     listboxAriaLabel="Filtrar por tipologia"
                     [triggerLabel]="selectedTipologiaLabel()"
-                    [options]="tipologiaDropdownOptions"
+                    [options]="visibleTipologiaOptions()"
                     [selectedValue]="selectedTipologiaOptionValue()"
-                    [active]="tipologiaFilter() !== 'Todas'"
+                    [active]="hasActiveTipologia()"
                     [open]="openMenu() === 'tipologia'"
                     (openChange)="onMenuOpenChange('tipologia', $event)"
                     (valueSelected)="selectTipologiaOption($event)"
@@ -538,18 +535,6 @@ export class LaunchExplorerComponent {
   readonly neighborhoodMenuOpen = this.createMenuOpenSignal('neighborhood');
   readonly tipologiaMenuOpen = this.createMenuOpenSignal('tipologia');
 
-  readonly neighborhoodDropdownOptions = computed<readonly M3FilterDropdownOption[]>(() => [
-    { value: 'Todos', label: 'Todos os bairros' },
-    ...this.quickNeighborhoods().map((bairro) => ({ value: bairro, label: bairro })),
-  ]);
-
-  readonly tipologiaDropdownOptions: readonly M3FilterDropdownOption[] = this.tipologiaFilters.map(
-    (tipologia) => ({
-      value: tipologia,
-      label: tipologia === 'Todas' ? 'Todas as tipologias' : tipologia,
-    }),
-  );
-
   readonly objetivoDropdownOptions: readonly M3FilterDropdownOption[] = [
     { value: 'Todos', label: 'Todos os objetivos' },
     ...this.objetivoOptions.map((objetivo) => ({ value: objetivo, label: objetivo })),
@@ -563,6 +548,59 @@ export class LaunchExplorerComponent {
   readonly hasActiveTipologia = computed(() => {
     const current = this.tipologiaFilter().trim();
     return current.length > 0 && current !== 'Todas';
+  });
+
+  readonly visibleNeighborhoodOptions = computed<readonly M3FilterDropdownOption[]>(() => {
+    const quick = this.quickNeighborhoods();
+    const options: M3FilterDropdownOption[] = [{ value: 'Todos', label: 'Todos os bairros' }];
+
+    if (this.hasActiveNeighborhood()) {
+      const activeQuick = quick.find((bairro) => this.isNeighborhoodActive(bairro));
+      if (!activeQuick) {
+        const pinned = this.bairroFilter().trim();
+        if (pinned) {
+          options.push({
+            value: pinned,
+            label: pinned,
+            caption: 'Sem lançamentos',
+            pinned: true,
+          });
+        }
+      }
+    }
+
+    for (const bairro of quick) {
+      options.push({ value: bairro, label: bairro });
+    }
+
+    return options;
+  });
+
+  readonly visibleTipologiaOptions = computed<readonly M3FilterDropdownOption[]>(() => {
+    const options: M3FilterDropdownOption[] = [{ value: 'Todas', label: 'Todas as tipologias' }];
+
+    const active = this.tipologiaFilter().trim();
+    const normalizedActive = normalizeSearchText(active);
+    const isStandardOption = CATALOG_TIPOLOGIA_FILTERS.some(
+      (tipologia) => normalizeSearchText(tipologia) === normalizedActive,
+    );
+
+    if (active && normalizedActive !== 'todas' && !isStandardOption) {
+      options.push({
+        value: active,
+        label: active,
+        caption: 'Seleção guiada',
+        pinned: true,
+      });
+    }
+
+    for (const tipologia of CATALOG_TIPOLOGIA_FILTERS) {
+      if (tipologia !== 'Todas') {
+        options.push({ value: tipologia, label: tipologia });
+      }
+    }
+
+    return options;
   });
 
   readonly hasActiveObjetivo = computed(() => this.objetivoFilter() !== null);
@@ -841,7 +879,12 @@ export class LaunchExplorerComponent {
     if (!this.hasActiveNeighborhood()) {
       return 'Todos';
     }
-    return this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro)) ?? null;
+    const active = this.quickNeighborhoods().find((bairro) => this.isNeighborhoodActive(bairro));
+    if (active) {
+      return active;
+    }
+    const pinned = this.bairroFilter().trim();
+    return pinned || null;
   });
 
   readonly selectedTipologiaOptionValue = computed<string>(
