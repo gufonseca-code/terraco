@@ -22,7 +22,7 @@ Run these checks locally before opening or updating a pull request.
 ### 1. Lint, Format & Typecheck (`lint` job)
 
 ```bash
-# ESLint (repository root & Angular app)
+# ESLint (repository root & Angular app, zero warnings enforced)
 npm run lint
 
 # Prettier formatting check (auto-fix with `npm run format`)

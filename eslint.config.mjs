@@ -27,7 +27,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'eslint.config.mjs'],
+    files: ['scripts/**/*.mjs', '*.config.mjs'],
     extends: [eslint.configs.recommended],
     languageOptions: {
       globals: {
