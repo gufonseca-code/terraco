@@ -1,13 +1,14 @@
 # AGENTS.md — Local Verification & CI Parity Guide
 
-This file is the canonical local verification guide for contributors and coding agents working on `terraco`. Every command below runs from the **monorepo root** and mirrors `.github/workflows/e2e.yml` and `.github/workflows/firebase-rules.yml`.
+This file is the canonical local verification guide for contributors and coding agents working on `terraco`. Every command below runs from the **monorepo root** and mirrors `.github/workflows/e2e.yml`.
 
-For Angular architecture rules, SSR/zoneless conventions, and design-system guardrails, see [`GEMINI.md`](./GEMINI.md).
+Production deploys `apps/web-seo` as a static prerendered site to **Cloudflare Workers** (`Workers Builds: terraco`) using `apps/web-seo/wrangler.jsonc` and `apps/web-seo/public/_headers`.
+
+For Angular architecture rules, SSR/prerender/zoneless conventions, and design-system guardrails, see [`GEMINI.md`](./GEMINI.md).
 
 ## Prerequisites
 
 - **Node.js `24.x`** (pinned in `.nvmrc`, `package.json`, and `apps/web-seo/package.json`).
-- **Java (JDK)** — required by the Firebase Emulator Suite (`firebase-tools emulators:exec`) for Firestore/Storage rules tests and Firestore-backed E2E checks.
 - **Clean dependency install** (matches CI):
 
 ```bash
@@ -29,9 +30,6 @@ npm run format:check
 
 # TypeScript typecheck (Angular app, unit test specs, and root tools/E2E)
 npm run typecheck
-
-# Validate Firestore launch seed payload without writing to Firestore
-npm run firestore:seed:dry-run
 ```
 
 ### 2. Production Build & Prerender Verification (`build` job)
@@ -41,16 +39,13 @@ npm run build
 npm run verify:prerender
 ```
 
-`npm run verify:prerender` verifies that all public prerendered HTML routes exist and are non-empty under `apps/web-seo/dist/web-seo/browser/`.
+`npm run build` produces the static prerendered bundle and SEO files (`sitemap.xml`, `robots.txt`, `_headers` CSP hashes) under `apps/web-seo/dist/web-seo/browser/`. `npm run verify:prerender` verifies that all public prerendered HTML routes exist and are non-empty.
 
-### 3. Unit & Storage Rules Tests (`unit` job)
+### 3. Unit Tests (`unit` job)
 
 ```bash
-# Angular unit tests (Vitest, single run)
+# Root script tests (node:test) & Angular unit tests (Vitest, single run)
 npm test
-
-# Firebase Storage security rules tests (requires Java)
-npx -y firebase-tools@15.38.1 emulators:exec --only storage --project terraco-a5ff7 "npm run test:storage-rules"
 ```
 
 ### 4. Playwright E2E Suite (`e2e` job)
@@ -61,19 +56,17 @@ Install Chromium once (or after Playwright upgrades):
 npx playwright install --with-deps chromium
 ```
 
-Run the full CI-equivalent E2E suite against a freshly seeded Firestore Emulator (requires Java):
+Run the Playwright E2E suite (builds if needed and serves `apps/web-seo/dist/web-seo/browser/` via `scripts/serve-static.mjs`):
 
 ```bash
-npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project terraco-a5ff7 "npm run firestore:seed:emulator && npm run test:e2e"
+npm run test:e2e
 ```
 
-> **Local debugging fallback (no emulator seeding):** When iterating locally without Java or the Firestore Emulator, you can run:
->
-> ```bash
-> PLAYWRIGHT_PORT=3105 npm run test:e2e -- --workers=1
-> ```
->
-> This fallback skips Firestore emulator seeding and does **not** replace the emulator-backed CI command above.
+To reuse an existing production build (matches CI's `e2e` job):
+
+```bash
+PLAYWRIGHT_SKIP_BUILD=1 npm run test:e2e
+```
 
 ### 5. Lighthouse CI (`lighthouse` job — blocking on pull requests)
 
@@ -82,19 +75,6 @@ Requires a fresh production build (`npm run build`). Enforces `minScore >= 0.9` 
 ```bash
 npm run build
 npx -y @lhci/cli@0.14.0 autorun
-```
-
-### 6. Firebase Rules & Indexes (`.github/workflows/firebase-rules.yml` — `validate` job)
-
-```bash
-# Validate Firestore composite indexes configuration
-npm run validate:firestore-indexes
-
-# Run Firestore & Storage security rules tests against Firebase Emulators (requires Java)
-npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:firestore-rules && npm run test:storage-rules"
-
-# Or run index validation + Firestore and Storage rules tests together (requires Java)
-npx -y firebase-tools@15.38.1 emulators:exec --only firestore,storage --project terraco-a5ff7 "npm run test:rules"
 ```
 
 ## Non-Blocking CI Checks
@@ -115,6 +95,6 @@ npm run dev
 # Auto-format repository files with Prettier
 npm run format
 
-# Start production Angular SSR Express server on a custom port (after `npm run build`)
+# Start local static preview server on a custom port (after `npm run build`)
 npm run start -- --port 3105
 ```

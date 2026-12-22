@@ -3,14 +3,9 @@
 # dependencies
 node_modules/
 
-# angular & firebase
+# angular
 .angular/
 dist/
-.firebase/
-firebase-debug.log*
-firestore-debug.log*
-ui-debug.log*
-firebase-export-*
 
 # testing
 coverage/
