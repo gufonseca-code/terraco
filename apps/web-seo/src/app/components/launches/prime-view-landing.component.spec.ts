@@ -555,4 +555,58 @@ describe('PrimeViewLandingComponent', () => {
       expect(root.querySelector('[data-testid="quem-procura-section"]')).toBeNull();
     }
   });
+
+  it('renders valid definition list markup with dt before dd for Brumadinho 165 and launches without metric note', async () => {
+    const brumadinho = LANCAMENTOS.find((item) => item.slug === 'brumadinho-165')!;
+    fixture.componentRef.setInput('item', brumadinho);
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const definitionLists = Array.from(root.querySelectorAll('dl'));
+    expect(definitionLists.length).toBeGreaterThanOrEqual(4);
+
+    for (const dl of definitionLists) {
+      const groups = Array.from(dl.children).filter((child) => child.tagName === 'DIV');
+      expect(groups.length).toBeGreaterThan(0);
+
+      for (const group of groups) {
+        const childTags = Array.from(group.children).map((child) => child.tagName);
+        expect(childTags.every((tag) => tag === 'DT' || tag === 'DD')).toBe(true);
+
+        const firstDtIndex = childTags.indexOf('DT');
+        const firstDdIndex = childTags.indexOf('DD');
+        const lastDtIndex = childTags.lastIndexOf('DT');
+        expect(firstDtIndex).toBe(0);
+        expect(firstDdIndex).toBeGreaterThan(lastDtIndex);
+      }
+    }
+
+    const heroNoteDd = Array.from(root.querySelectorAll('dl dd')).find((dd) =>
+      dd.textContent?.includes(brumadinho.precoObservacao!),
+    );
+    expect(heroNoteDd).toBeDefined();
+
+    const indicatorGroups = Array.from(root.querySelectorAll('#demanda dl > div'));
+    expect(indicatorGroups.length).toBe(4);
+    for (const stat of brumadinho.contextoBairro!.indicadores) {
+      const matchingGroup = indicatorGroups.find(
+        (group) =>
+          group.querySelector('dt')?.textContent?.trim() === stat.rotulo &&
+          group.querySelector('dd')?.textContent?.trim() === stat.valor,
+      );
+      expect(matchingGroup, `Expected indicator "${stat.rotulo}" (${stat.valor})`).toBeDefined();
+      expect(matchingGroup?.className).toContain('flex-col-reverse');
+    }
+
+    const primeView = LANCAMENTOS.find((item) => item.slug === 'prime-view')!;
+    fixture.componentRef.setInput('item', primeView);
+    await fixture.whenStable();
+
+    for (const group of Array.from(root.querySelectorAll('dl > div'))) {
+      const childTags = Array.from(group.children).map((child) => child.tagName);
+      expect(childTags.every((tag) => tag === 'DT' || tag === 'DD')).toBe(true);
+      expect(childTags.indexOf('DT')).toBe(0);
+      expect(childTags.indexOf('DD')).toBeGreaterThan(childTags.lastIndexOf('DT'));
+    }
+  });
 });
