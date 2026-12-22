@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LANCAMENTOS, type Lancamento } from '../../core';
+import { ViewTransitionStateService } from '../shared/view-transition.directive';
 import { LaunchCardComponent } from './launch-card.component';
 
 function getLaunchBySlug(slug: string): Lancamento {
@@ -74,5 +75,50 @@ describe('LaunchCardComponent', () => {
     const article = fixture.nativeElement.querySelector('article') as HTMLElement | null;
     expect(article).not.toBeNull();
     expect(article?.classList.contains('terraco-reveal-delay')).toBe(false);
+  });
+
+  it('does not activate ViewTransitionStateService when pressing the favorite button', async () => {
+    const primeView = getLaunchBySlug('prime-view');
+    fixture.componentRef.setInput('launch', primeView);
+    await fixture.whenStable();
+
+    const state = TestBed.inject(ViewTransitionStateService);
+    const favButton = fixture.nativeElement.querySelector(
+      'app-favorite-button button',
+    ) as HTMLButtonElement | null;
+    expect(favButton).not.toBeNull();
+
+    favButton?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    favButton?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(state.activeSlug()).toBeNull();
+  });
+
+  it('activates ViewTransitionStateService on navigation link interaction and respects viewTransitionEnabled', async () => {
+    const primeView = getLaunchBySlug('prime-view');
+    fixture.componentRef.setInput('launch', primeView);
+    await fixture.whenStable();
+
+    const state = TestBed.inject(ViewTransitionStateService);
+    const ctaLink = Array.from(
+      fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
+    ).find((anchor) => (anchor.textContent ?? '').includes('Conhecer lançamento'));
+    expect(ctaLink).toBeDefined();
+
+    ctaLink?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await fixture.whenStable();
+
+    expect(state.activeSlug()).toBe('prime-view');
+    const coverImg = fixture.nativeElement.querySelector(
+      '[data-testid="lancamentos-cover-image"]',
+    ) as HTMLElement | null;
+    expect(coverImg?.style.getPropertyValue('view-transition-name')).toBe(
+      'launch-image-prime-view',
+    );
+
+    fixture.componentRef.setInput('viewTransitionEnabled', false);
+    await fixture.whenStable();
+    expect(coverImg?.style.getPropertyValue('view-transition-name')).toBe('');
   });
 });

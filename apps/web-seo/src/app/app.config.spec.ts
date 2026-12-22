@@ -133,4 +133,44 @@ describe('appConfig router preloading strategy', () => {
     expect(strategy).not.toBeInstanceOf(PreloadAllModules);
     expect(strategy).toBeNull();
   });
+
+  it('skips the initial view transition on first navigation via skipInitialTransition: true', async () => {
+    const startViewTransition = vi.fn().mockImplementation((cb: () => Promise<void> | void) => {
+      const done = Promise.resolve(cb());
+      return {
+        skipTransition: vi.fn(),
+        ready: done,
+        finished: done,
+        updateCallbackDone: done,
+        types: new Set<string>(),
+      } as unknown as ViewTransition;
+    });
+
+    const originalStartViewTransition = (
+      document as Document & { startViewTransition?: typeof startViewTransition }
+    ).startViewTransition;
+
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: startViewTransition,
+    });
+
+    try {
+      TestBed.configureTestingModule({
+        providers: appConfig.providers,
+      });
+
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/privacidade');
+
+      expect(startViewTransition).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(document, 'startViewTransition', {
+        configurable: true,
+        writable: true,
+        value: originalStartViewTransition,
+      });
+    }
+  });
 });

@@ -40,7 +40,6 @@ import {
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
 import { type JourneyDestination, NextJourneyComponent } from '../shared/next-journey.component';
-import { ViewTransitionDirective } from '../shared/view-transition.directive';
 import { CatalogDropdownComponent, type CatalogDropdownOption } from './catalog-dropdown.component';
 import { LaunchCardComponent } from './launch-card.component';
 import { LaunchCardSkeletonComponent } from './launch-skeleton.component';
@@ -97,7 +96,6 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
     M3SearchBarComponent,
     NeighborhoodGuidesNavComponent,
     NextJourneyComponent,
-    ViewTransitionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -129,7 +127,6 @@ const DROPDOWN_LISTBOX_IDS: Readonly<Record<DropdownMenuKey, string>> = {
           <header class="max-w-2xl space-y-3">
             <h1
               id="lancamentos-heading"
-              appViewTransition="page-heading"
               class="terraco-reveal font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
             >
               Lançamentos em Belo Horizonte

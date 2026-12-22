@@ -201,7 +201,6 @@ function buildBairroCardAccessibility(
               <div class="max-w-2xl space-y-3">
                 <h1
                   id="bairros-heading"
-                  appViewTransition="page-heading"
                   class="font-display text-[clamp(2rem,4vw,3rem)] font-medium not-italic leading-[1.06] tracking-[-0.03em] text-ink"
                 >
                   Bairros em Belo Horizonte
