@@ -198,6 +198,55 @@ test.describe('Unified hardened Content-Security-Policy', () => {
     }
   });
 
+  test('404 responses and /404.html include X-Robots-Tag: noindex, nofollow and noindex meta tags', async ({
+    request,
+  }) => {
+    const notFoundPaths = [
+      '/rota-inexistente-404',
+      '/lancamentos/nao-existe-404',
+      '/bairros/nao-existe',
+      '/llms-full.txt',
+      '/.well-known/ai-plugin.json',
+    ];
+
+    for (const path of notFoundPaths) {
+      const response = await request.get(path);
+      expect(response.status(), `Expected 404 for ${path}`).toBe(404);
+      expect(
+        response.headers()['x-robots-tag'],
+        `Expected X-Robots-Tag: noindex, nofollow for ${path}`,
+      ).toBe('noindex, nofollow');
+      const body = await response.text();
+      expect(body, `Expected noindex, nofollow meta tag for ${path}`).toMatch(
+        /<meta[^>]+name="robots"[^>]+content="noindex,\s*nofollow"/i,
+      );
+    }
+
+    const direct404 = await request.get('/404.html');
+    expect(direct404.status()).toBe(200);
+    expect(direct404.headers()['x-robots-tag']).toBe('noindex, nofollow');
+    const direct404Body = await direct404.text();
+    expect(direct404Body).toMatch(/<meta[^>]+name="robots"[^>]+content="noindex,\s*nofollow"/i);
+
+    const validPaths = [
+      '/',
+      '/lancamentos',
+      '/bairros',
+      '/sitemap.xml',
+      '/robots.txt',
+      '/llms.txt',
+      '/.well-known/ard.json',
+    ];
+    for (const path of validPaths) {
+      const response = await request.get(path);
+      expect(response.status(), `Expected 200 for ${path}`).toBe(200);
+      expect(
+        response.headers()['x-robots-tag'],
+        `Expected no X-Robots-Tag header for ${path}`,
+      ).toBeUndefined();
+    }
+  });
+
   test('pages load without CSP violations before and after accepting analytics/pixel consent', async ({
     page,
   }) => {

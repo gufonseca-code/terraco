@@ -614,7 +614,6 @@ blockquote {
 .terraco-m3-chip[aria-expanded='true'],
 .terraco-m3-chip--active {
   border-radius: var(--radius-morph-active);
-  transform: scale(var(--scale-active-chip)) translateZ(0);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -622,7 +621,7 @@ blockquote {
   .terraco-m3-chip[aria-expanded='true']:hover,
   .terraco-m3-chip--active:hover {
     border-radius: var(--radius-morph-active);
-    transform: translate3d(0, -1px, 0) scale(var(--scale-active-chip));
+    transform: translate3d(0, -1px, 0);
   }
 }
 
@@ -1223,6 +1222,49 @@ blockquote {
     min-width: 0;
   }
 
+  /* M3 Expressive: Connected Button Group / Tablist (3px gaps, 8px inner corners, 24px outer & active pill morph) */
+  .terraco-m3-connected-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 3px;
+    max-width: 100%;
+  }
+
+  .terraco-m3-connected-item {
+    border-radius: var(--radius-sm);
+    transition:
+      border-radius var(--duration-spring-fast) var(--ease-expressive),
+      background-color var(--duration-ui) var(--ease-expressive-return),
+      border-color var(--duration-ui) var(--ease-expressive-return),
+      color var(--duration-ui) var(--ease-expressive-return),
+      box-shadow var(--duration-ui) var(--ease-expressive-return),
+      transform var(--duration-spring-fast) var(--ease-expressive);
+  }
+
+  .terraco-m3-connected-group > .terraco-m3-connected-item:first-child {
+    border-top-left-radius: var(--radius-morph-pill);
+    border-bottom-left-radius: var(--radius-morph-pill);
+  }
+
+  .terraco-m3-connected-group > .terraco-m3-connected-item:last-child {
+    border-top-right-radius: var(--radius-morph-pill);
+    border-bottom-right-radius: var(--radius-morph-pill);
+  }
+
+  .terraco-m3-connected-group > .terraco-m3-connected-item[aria-pressed='true'],
+  .terraco-m3-connected-group > .terraco-m3-connected-item[aria-selected='true'],
+  .terraco-m3-connected-group > .terraco-m3-connected-item--active {
+    border-radius: var(--radius-morph-pill);
+    transform: scale(1);
+  }
+
+  .terraco-m3-connected-item:active {
+    transform: scale(0.975);
+    transition-duration: 130ms;
+    transition-timing-function: var(--ease-expressive-return);
+  }
+
   /* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
   .terraco-no-scrollbar {
     scrollbar-width: none;
@@ -1359,6 +1401,8 @@ blockquote {
   .terraco-resize,
   .terraco-journey-card,
   .terraco-m3-chip,
+  .terraco-m3-connected-group,
+  .terraco-m3-connected-item,
   .terraco-m3-icon-toggle,
   .terraco-m3-select-card,
   .terraco-m3-search,

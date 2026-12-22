@@ -16,6 +16,10 @@ import {
   formatCurrencyBRL,
 } from '../../core/lancamentos.data';
 import {
+  M3ConnectedGroupDirective,
+  M3ConnectedGroupItemDirective,
+} from '../shared/m3-tactile.directives';
+import {
   type NeighborhoodGuideNavItem,
   NeighborhoodGuidesNavComponent,
 } from '../shared/neighborhood-guides-nav.component';
@@ -31,7 +35,13 @@ const MAX_INLINE_MATCHES = 3;
 
 @Component({
   selector: 'app-guided-discovery',
-  imports: [RouterLink, NeighborhoodGuidesNavComponent, SectionHandoffComponent],
+  imports: [
+    RouterLink,
+    M3ConnectedGroupDirective,
+    M3ConnectedGroupItemDirective,
+    NeighborhoodGuidesNavComponent,
+    SectionHandoffComponent,
+  ],
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -55,24 +65,21 @@ const MAX_INLINE_MATCHES = 3;
         <div
           class="mt-7 divide-y divide-border-subtle border-y border-border-subtle sm:mt-9 lg:mt-10"
         >
-          <div
-            role="group"
-            aria-labelledby="guided-objetivo-label"
-            class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
-          >
+          <div class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8">
             <span
               id="guided-objetivo-label"
               class="text-ui-label font-medium leading-label text-ink"
             >
               Seu objetivo
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div appM3ConnectedGroup tone="canvas" aria-labelledby="guided-objetivo-label">
               @for (option of objetivoOptions; track option) {
                 <button
                   type="button"
-                  [attr.aria-pressed]="objetivo() === option"
+                  appM3ConnectedGroupItem
+                  [active]="objetivo() === option"
                   (click)="toggleObjetivo(option)"
-                  [class]="segmentClass(objetivo() === option)"
+                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label"
                 >
                   {{ option }}
                 </button>
@@ -80,24 +87,21 @@ const MAX_INLINE_MATCHES = 3;
             </div>
           </div>
 
-          <div
-            role="group"
-            aria-labelledby="guided-tipologia-label"
-            class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
-          >
+          <div class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8">
             <span
               id="guided-tipologia-label"
               class="text-ui-label font-medium leading-label text-ink"
             >
               Tipologia
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div appM3ConnectedGroup tone="canvas" aria-labelledby="guided-tipologia-label">
               @for (option of tipologiaOptions; track option) {
                 <button
                   type="button"
-                  [attr.aria-pressed]="tipologia() === option"
+                  appM3ConnectedGroupItem
+                  [active]="tipologia() === option"
                   (click)="toggleTipologia(option)"
-                  [class]="segmentClass(tipologia() === option)"
+                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label"
                 >
                   {{ option }}
                 </button>
@@ -105,21 +109,18 @@ const MAX_INLINE_MATCHES = 3;
             </div>
           </div>
 
-          <div
-            role="group"
-            aria-labelledby="guided-regiao-label"
-            class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8"
-          >
+          <div class="grid gap-2.5 py-4 sm:py-5 lg:grid-cols-[12rem_1fr] lg:items-center lg:gap-8">
             <span id="guided-regiao-label" class="text-ui-label font-medium leading-label text-ink">
               Região de BH
             </span>
-            <div class="flex flex-wrap gap-2">
+            <div appM3ConnectedGroup tone="canvas" aria-labelledby="guided-regiao-label">
               @for (option of regiaoOptions(); track option) {
                 <button
                   type="button"
-                  [attr.aria-pressed]="regiao() === option"
+                  appM3ConnectedGroupItem
+                  [active]="regiao() === option"
                   (click)="toggleRegiao(option)"
-                  [class]="segmentClass(regiao() === option)"
+                  class="inline-flex min-h-[44px] w-auto items-center justify-center px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label"
                 >
                   {{ option }}
                 </button>
@@ -404,14 +405,5 @@ export class GuidedDiscoveryComponent {
       return `Perfil de alta liquidez no ${item.bairro}: ${specs}${entrega}.`;
     }
     return `${specs} no ${item.bairro}${entrega}.`;
-  }
-
-  segmentClass(selected: boolean): string {
-    const base =
-      'terraco-m3-chip inline-flex min-h-[44px] w-auto cursor-pointer items-center justify-center border px-4 py-2 text-center text-ui-meta leading-ui sm:px-4.5 sm:text-ui-label';
-    if (selected) {
-      return `${base} border-ink bg-ink font-medium text-ink-inverse shadow-chip hover:bg-ink/90`;
-    }
-    return `${base} border-border-subtle bg-canvas font-normal text-ink hover:border-border-strong hover:bg-elevated`;
   }
 }

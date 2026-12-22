@@ -21,6 +21,16 @@ const ALL_JSONLD_IDS = [
   LAUNCH_JSONLD_ID,
 ] as const;
 
+const TITLE_MIN_LENGTH = 30;
+const TITLE_MAX_LENGTH = 60;
+const DESCRIPTION_MIN_LENGTH = 70;
+const DESCRIPTION_MAX_LENGTH = 160;
+const TITLE_BRAND_SUFFIX = ` | ${SITE_NAME}`;
+const TITLE_FALLBACK_CONTEXT = 'Imóveis em Belo Horizonte';
+const DESCRIPTION_FALLBACK_SUFFIX = `Confira detalhes, plantas e atendimento direto no WhatsApp com o ${SITE_NAME}.`;
+const LAUNCH_FULL_CTA = 'Veja plantas, valores de referência e atendimento direto no WhatsApp.';
+const LAUNCH_SHORT_CTA = 'Veja plantas e valores no WhatsApp.';
+
 interface PageMetaConfig {
   readonly title: string;
   readonly description: string;
@@ -73,11 +83,11 @@ export class SeoService {
 
   updateLancamentosMeta(lancamentos: readonly LancamentoListSummary[] = []): void {
     const description =
-      'Lançamentos imobiliários selecionados em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e áreas de convivência.';
+      'Lançamentos imobiliários em Belo Horizonte nos bairros Estoril, Prado, Santa Efigênia e Serrano: studios, 1 e 2 quartos com suíte e lazer completo.';
 
     this.clearJsonLd(LANCAMENTOS_JSONLD_ID);
     this.applyPageMeta({
-      title: `Lançamentos | ${SITE_NAME}`,
+      title: `Lançamentos em Belo Horizonte | ${SITE_NAME}`,
       description,
       canonicalPath: '/lancamentos',
       imageAlt:
@@ -126,13 +136,18 @@ export class SeoService {
     const pageTitle = bairro.tituloSeo.includes(SITE_NAME)
       ? bairro.tituloSeo
       : `${bairro.tituloSeo} | ${SITE_NAME}`;
+    const fallbackImageAlt = `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`;
+    const mediaUrl = bairro.media?.url?.trim();
 
     this.clearJsonLd(BAIRRO_JSONLD_ID);
     this.applyPageMeta({
       title: pageTitle,
       description: bairro.descricaoSeo,
       canonicalPath: `/bairros/${bairro.slug}`,
-      imageAlt: `Guia do bairro ${bairro.nome}, ${bairro.cidade} — ${SITE_NAME}`,
+      imageUrl: mediaUrl ? this.buildAbsoluteUrl(mediaUrl) : DEFAULT_LAUNCH_OG_IMAGE_URL,
+      imageWidth: mediaUrl ? bairro.media?.width : undefined,
+      imageHeight: mediaUrl ? bairro.media?.height : undefined,
+      imageAlt: mediaUrl ? bairro.media?.alt?.trim() || fallbackImageAlt : fallbackImageAlt,
     });
 
     this.setBairroJsonLd(bairro, launches);
@@ -146,10 +161,7 @@ export class SeoService {
     const canonicalPath = `/lancamentos/${item.slug}`;
     const pageTitle = `${item.nome}, ${item.bairro}, ${item.cidade} | ${SITE_NAME}`;
     const socialTitle = `${item.nome}, ${item.bairro} | ${SITE_NAME}`;
-    const summaryPart = item.tagline?.trim()
-      ? item.tagline.trim().replace(/\.$/, '')
-      : `${item.quartos}, ${item.metragem}`;
-    const description = `${item.nome} no ${item.bairro}, ${item.cidade}: ${summaryPart} (${item.quartos}, ${item.metragem}). Veja plantas, valores de referência e atendimento direto no WhatsApp.`;
+    const description = this.composeLancamentoDescription(item);
     const socialImageUrl = this.buildAbsoluteUrl(item.imagem);
 
     this.clearJsonLd(LAUNCH_JSONLD_ID);
@@ -209,8 +221,13 @@ export class SeoService {
 
   updateNotFoundMeta(): void {
     this.clearJsonLd();
-    this.title.setTitle(`Página não encontrada | ${SITE_NAME}`);
-    this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    this.applyPageMeta({
+      title: `Página não encontrada | ${SITE_NAME}`,
+      description: `A página solicitada não foi encontrada no ${SITE_NAME}. Explore nossos lançamentos e guias de bairros em Belo Horizonte.`,
+      canonicalPath: '/404',
+      imageAlt: `Página não encontrada — ${SITE_NAME}`,
+      robots: 'noindex, nofollow',
+    });
   }
 
   updateLegalMeta(kind: 'privacidade' | 'termos'): void {
@@ -220,33 +237,40 @@ export class SeoService {
     const canonicalPath = isPrivacy ? '/privacidade' : '/termos';
     const pageTitle = isPrivacy
       ? `Política de Privacidade | ${SITE_NAME}`
-      : `Termos de Uso | ${SITE_NAME}`;
+      : `Termos de Uso da Plataforma | ${SITE_NAME}`;
     const description = isPrivacy
       ? 'Política de Privacidade e tratamento de dados pessoais do Terraço em conformidade com a LGPD.'
-      : 'Termos de Uso e condições gerais de navegação na plataforma Terraço.';
+      : 'Termos de Uso e condições gerais de navegação, uso do catálogo de lançamentos e atendimento na plataforma Terraço.';
+    const imageAlt = isPrivacy
+      ? `Política de Privacidade da plataforma ${SITE_NAME}`
+      : `Termos de Uso da plataforma ${SITE_NAME}`;
 
-    this.title.setTitle(pageTitle);
-    this.meta.updateTag({ name: 'description', content: description });
-    this.meta.updateTag({ name: 'robots', content: 'index, follow' });
-    this.meta.updateTag({
-      property: 'og:url',
-      content: this.buildCanonicalUrl(canonicalPath),
+    this.applyPageMeta({
+      title: pageTitle,
+      description,
+      canonicalPath,
+      imageAlt,
     });
-    this.meta.updateTag({ property: 'og:title', content: pageTitle });
-    this.meta.updateTag({ property: 'og:description', content: description });
-    this.setCanonical(canonicalPath);
   }
 
   private applyPageMeta(config: PageMetaConfig): void {
-    const socialTitle = config.socialTitle ?? config.title;
-    const ogDescription = config.ogDescription ?? config.description;
-    const twitterDescription = config.twitterDescription ?? config.description;
+    const normalizedTitle = this.normalizeTitle(config.title);
+    const socialTitle = config.socialTitle
+      ? this.normalizeSocialTitle(config.socialTitle)
+      : normalizedTitle;
+    const normalizedDescription = this.normalizeDescription(config.description);
+    const ogDescription = config.ogDescription
+      ? this.normalizeDescription(config.ogDescription)
+      : normalizedDescription;
+    const twitterDescription = config.twitterDescription
+      ? this.normalizeDescription(config.twitterDescription)
+      : normalizedDescription;
     const imageUrl = config.imageUrl ?? DEFAULT_LAUNCH_OG_IMAGE_URL;
     const imageWidth = String(config.imageWidth ?? 1024);
     const imageHeight = String(config.imageHeight ?? 614);
 
-    this.title.setTitle(config.title);
-    this.meta.updateTag({ name: 'description', content: config.description });
+    this.title.setTitle(normalizedTitle);
+    this.meta.updateTag({ name: 'description', content: normalizedDescription });
     this.meta.updateTag({ name: 'robots', content: config.robots ?? 'index, follow' });
 
     this.meta.updateTag({ property: 'og:type', content: 'website' });
@@ -269,6 +293,171 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
 
     this.setCanonical(config.canonicalPath);
+  }
+
+  private normalizeWhitespace(value: string): string {
+    return value.replace(/\s+/g, ' ').trim();
+  }
+
+  private truncateAtWordBoundary(value: string, maxLength: number): string {
+    const normalized = this.normalizeWhitespace(value);
+    if (normalized.length <= maxLength) {
+      return normalized;
+    }
+    if (maxLength <= 0) {
+      return '';
+    }
+
+    const window = normalized.slice(0, maxLength + 1);
+    const lastSpace = window.lastIndexOf(' ');
+    const sliced = lastSpace > 0 ? normalized.slice(0, lastSpace) : normalized.slice(0, maxLength);
+    return sliced.replace(/[\s,;:|\-—–(]+$/u, '').trim();
+  }
+
+  private normalizeTitle(rawTitle: string): string {
+    let normalized = this.normalizeWhitespace(rawTitle);
+
+    if (normalized.length > TITLE_MAX_LENGTH) {
+      if (normalized.endsWith(TITLE_BRAND_SUFFIX)) {
+        const base = normalized.slice(0, -TITLE_BRAND_SUFFIX.length).trim();
+        const maxBaseLength = TITLE_MAX_LENGTH - TITLE_BRAND_SUFFIX.length;
+        const truncatedBase = this.truncateAtWordBoundary(base, maxBaseLength);
+        normalized = truncatedBase
+          ? `${truncatedBase}${TITLE_BRAND_SUFFIX}`
+          : this.truncateAtWordBoundary(normalized, TITLE_MAX_LENGTH);
+      } else {
+        normalized = this.truncateAtWordBoundary(normalized, TITLE_MAX_LENGTH);
+      }
+    }
+
+    if (normalized.length < TITLE_MIN_LENGTH) {
+      if (!normalized) {
+        return `${TITLE_FALLBACK_CONTEXT}${TITLE_BRAND_SUFFIX}`;
+      }
+      if (!normalized.includes(SITE_NAME)) {
+        normalized = `${normalized}${TITLE_BRAND_SUFFIX}`;
+      }
+      if (normalized.length < TITLE_MIN_LENGTH) {
+        if (normalized.endsWith(TITLE_BRAND_SUFFIX)) {
+          const base = normalized.slice(0, -TITLE_BRAND_SUFFIX.length).trim();
+          normalized = base
+            ? `${base} — ${TITLE_FALLBACK_CONTEXT}${TITLE_BRAND_SUFFIX}`
+            : `${TITLE_FALLBACK_CONTEXT}${TITLE_BRAND_SUFFIX}`;
+        } else {
+          normalized = `${normalized} — ${TITLE_FALLBACK_CONTEXT}`;
+        }
+      }
+      if (normalized.length > TITLE_MAX_LENGTH) {
+        return this.normalizeTitle(normalized);
+      }
+    }
+
+    return normalized;
+  }
+
+  private normalizeSocialTitle(rawTitle: string): string {
+    const normalized = this.normalizeWhitespace(rawTitle);
+    if (normalized.length <= TITLE_MAX_LENGTH) {
+      return normalized;
+    }
+    return this.normalizeTitle(normalized);
+  }
+
+  private normalizeDescription(rawDescription: string): string {
+    const normalized = this.normalizeWhitespace(rawDescription);
+
+    if (
+      normalized.length >= DESCRIPTION_MIN_LENGTH &&
+      normalized.length <= DESCRIPTION_MAX_LENGTH
+    ) {
+      return normalized;
+    }
+
+    if (normalized.length > DESCRIPTION_MAX_LENGTH) {
+      const truncated = this.truncateAtWordBoundary(normalized, DESCRIPTION_MAX_LENGTH - 1);
+      if (!truncated) {
+        return DESCRIPTION_FALLBACK_SUFFIX;
+      }
+      return /[.!?…]$/.test(truncated) ? truncated : `${truncated}…`;
+    }
+
+    if (!normalized) {
+      return DESCRIPTION_FALLBACK_SUFFIX;
+    }
+
+    const separator = /[.!?]$/.test(normalized) ? ' ' : '. ';
+    const expanded = `${normalized}${separator}${DESCRIPTION_FALLBACK_SUFFIX}`;
+    if (expanded.length <= DESCRIPTION_MAX_LENGTH) {
+      return expanded;
+    }
+
+    const truncated = this.truncateAtWordBoundary(expanded, DESCRIPTION_MAX_LENGTH - 1);
+    return /[.!?…]$/.test(truncated) ? truncated : `${truncated}…`;
+  }
+
+  private composeLancamentoDescription(item: Lancamento): string {
+    const prefix = this.normalizeWhitespace(`${item.nome} no ${item.bairro}, ${item.cidade}`);
+    const specs = [item.quartos, item.metragem]
+      .map((part) => this.normalizeWhitespace(part))
+      .filter((part) => part.length > 0)
+      .join(', ');
+    const tagline = item.tagline ? this.normalizeWhitespace(item.tagline).replace(/\.+$/, '') : '';
+
+    if (tagline && specs) {
+      const tier1 = `${prefix}: ${tagline} (${specs}). ${LAUNCH_FULL_CTA}`;
+      if (tier1.length >= DESCRIPTION_MIN_LENGTH && tier1.length <= DESCRIPTION_MAX_LENGTH) {
+        return tier1;
+      }
+
+      const tier2 = `${prefix}: ${tagline} (${specs}).`;
+      if (tier2.length >= DESCRIPTION_MIN_LENGTH && tier2.length <= DESCRIPTION_MAX_LENGTH) {
+        return tier2;
+      }
+
+      if (tier2.length < DESCRIPTION_MIN_LENGTH) {
+        const tier2ShortCta = `${tier2} ${LAUNCH_SHORT_CTA}`;
+        if (
+          tier2ShortCta.length >= DESCRIPTION_MIN_LENGTH &&
+          tier2ShortCta.length <= DESCRIPTION_MAX_LENGTH
+        ) {
+          return tier2ShortCta;
+        }
+      }
+
+      if (tier2.length > DESCRIPTION_MAX_LENGTH) {
+        const overhead = `${prefix}:  (${specs}).`.length;
+        const taglineBudget = DESCRIPTION_MAX_LENGTH - overhead;
+        if (taglineBudget >= 24) {
+          const shortenedTagline = this.truncateAtWordBoundary(tagline, taglineBudget);
+          if (shortenedTagline) {
+            const tier3 = `${prefix}: ${shortenedTagline} (${specs}).`;
+            if (tier3.length >= DESCRIPTION_MIN_LENGTH && tier3.length <= DESCRIPTION_MAX_LENGTH) {
+              return tier3;
+            }
+          }
+        }
+      }
+    }
+
+    if (specs) {
+      const candidates = [
+        `${prefix}: ${specs}. ${LAUNCH_FULL_CTA}`,
+        `${prefix}: ${specs}. ${LAUNCH_SHORT_CTA}`,
+        `${prefix}: ${specs}.`,
+      ];
+      for (const candidate of candidates) {
+        if (
+          candidate.length >= DESCRIPTION_MIN_LENGTH &&
+          candidate.length <= DESCRIPTION_MAX_LENGTH
+        ) {
+          return candidate;
+        }
+      }
+    }
+
+    const fallbackBody = tagline || specs;
+    const rawFallback = fallbackBody ? `${prefix}: ${fallbackBody}.` : `${prefix}.`;
+    return this.normalizeDescription(rawFallback);
   }
 
   private setHomeJsonLd(description: string): void {
