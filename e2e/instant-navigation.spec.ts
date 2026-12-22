@@ -672,8 +672,8 @@ test.describe('Instant navigation', () => {
 
           const heroSection = page.locator('section[aria-labelledby="launch-heading"]');
           const heroDl = heroSection.locator('dl').first();
-          const dts = heroDl.locator('dt');
-          const dds = heroDl.locator('dd');
+          const metricGroups = heroDl.locator(':scope > div');
+          const dts = metricGroups.locator('dt');
 
           const actualLabels = (await dts.allTextContents()).map((t) => t.trim());
           const filteredLabels = actualLabels.filter((label) => entry.labels.includes(label));
@@ -693,7 +693,9 @@ test.describe('Instant navigation', () => {
           for (const label of entry.labels) {
             const idx = actualLabels.indexOf(label);
             expect(idx).toBeGreaterThanOrEqual(0);
-            await expect(dds.nth(idx)).toHaveText(entry.values[label]);
+            await expect(metricGroups.nth(idx).locator('dd').first()).toHaveText(
+              entry.values[label],
+            );
           }
 
           if (entry.slug === 'prime-view' || entry.slug === 'horizon') {
