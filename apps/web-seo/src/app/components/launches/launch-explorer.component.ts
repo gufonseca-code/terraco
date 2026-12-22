@@ -26,8 +26,10 @@ import {
   PRICE_TIER_OPTIONS,
   type PriceTierFilter,
   UtmService,
+  findBairroGuide,
   getLaunchSortLabel,
   getPriceTierLabel,
+  normalizeBairroKey,
   normalizeLaunchSortOrder,
   normalizeObjetivoFilter,
   normalizePriceTierFilter,
@@ -50,42 +52,23 @@ function resolveKnownNeighborhood(
   quickNeighborhoods: readonly string[],
   bairros: readonly BairroListSummary[],
 ): string | null {
-  const normalized = normalizeSearchText(term);
-  if (!normalized || normalized === 'todos') {
+  const normalizedKey = normalizeBairroKey(term);
+  if (!normalizedKey || normalizedKey === 'todos') {
     return null;
   }
-  const normalizedSpaced = normalized.replace(/-/g, ' ');
 
-  const quickMatch = quickNeighborhoods.find((name) => {
-    const normName = normalizeSearchText(name);
-    return normName === normalized || normName.replace(/-/g, ' ') === normalizedSpaced;
-  });
+  const quickMatch = quickNeighborhoods.find((name) => normalizeBairroKey(name) === normalizedKey);
   if (quickMatch) {
     return quickMatch;
   }
 
-  const guideMatch = bairros.find((bairro) => {
-    const normNome = normalizeSearchText(bairro.nome);
-    const normSlug = normalizeSearchText(bairro.slug);
-    return (
-      normNome === normalized ||
-      normNome.replace(/-/g, ' ') === normalizedSpaced ||
-      normSlug === normalized ||
-      normSlug.replace(/-/g, ' ') === normalizedSpaced ||
-      bairro.matchBairros.some((match) => {
-        const normMatch = normalizeSearchText(match);
-        return normMatch === normalized || normMatch.replace(/-/g, ' ') === normalizedSpaced;
-      })
-    );
-  });
+  const guideMatch = findBairroGuide(bairros, term);
   if (guideMatch) {
     const canonicalQuick = quickNeighborhoods.find((name) => {
-      const normName = normalizeSearchText(name).replace(/-/g, ' ');
+      const normName = normalizeBairroKey(name);
       return (
-        normName === normalizeSearchText(guideMatch.nome).replace(/-/g, ' ') ||
-        guideMatch.matchBairros.some(
-          (match) => normalizeSearchText(match).replace(/-/g, ' ') === normName,
-        )
+        normName === normalizeBairroKey(guideMatch.nome) ||
+        guideMatch.matchBairros.some((match) => normalizeBairroKey(match) === normName)
       );
     });
     return canonicalQuick ?? guideMatch.nome;
@@ -997,18 +980,9 @@ export class LaunchExplorerComponent {
       .map((value) => normalizeSearchText(value))
       .filter((value) => value.length > 0 && value !== 'todos');
 
+    const bairros = this.bairrosService.bairros();
     for (const candidate of candidates) {
-      const normalizedCandidate = candidate.replace(/-/g, ' ');
-      const match = this.bairrosService.bairros().find((bairro: BairroListSummary) => {
-        const nome = normalizeSearchText(bairro.nome);
-        const slug = normalizeSearchText(bairro.slug);
-        return (
-          nome === candidate ||
-          nome === normalizedCandidate ||
-          slug === candidate ||
-          bairro.matchBairros.some((m: string) => normalizeSearchText(m) === candidate)
-        );
-      });
+      const match = findBairroGuide(bairros, candidate);
       if (match) {
         return match;
       }

@@ -20,9 +20,9 @@ import {
   LancamentosService,
   UtmService,
   buildExpiredTableWhatsAppMessage,
+  findBairroGuide,
   formatCurrencyBRL,
   resolveExpiredTableInfo,
-  type BairroListSummary,
   type ExpiredTableInfo,
   type Lancamento,
   type LancamentoListSummary,
@@ -1686,13 +1686,9 @@ export class PrimeViewLandingComponent {
   private pendingScrollAlignRaf: number | null = null;
   private cancelUserScrollListeners: (() => void) | null = null;
 
-  readonly bairroGuideSlug = computed<string | null>(() => {
-    const currentBairro = this.item().bairro;
-    const match = this.bairrosService
-      .bairros()
-      .find((guide: BairroListSummary) => guide.matchBairros.includes(currentBairro));
-    return match?.slug ?? null;
-  });
+  readonly bairroGuideSlug = computed<string | null>(
+    () => findBairroGuide(this.bairrosService.bairros(), this.item().bairro)?.slug ?? null,
+  );
 
   readonly selectedIntentOption = computed<LaunchIntentOption>(() => {
     const currentKey = this.selectedIntent();
