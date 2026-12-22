@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 function parseRgb(color: string): [number, number, number] {
@@ -97,6 +98,68 @@ test.describe('Semantic focus and non-text contrast accessibility', () => {
     expect(contrastRatio(optionStyles.borderColor, 'rgb(250, 248, 244)')).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(optionStyles.borderColor, optionStyles.bgColor)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(optionStyles.iconColor, optionStyles.iconBg)).toBeGreaterThanOrEqual(3);
+  });
+
+  test('search bar exposes valid ARIA listbox hierarchy and conditional aria-controls on / and /lancamentos', async ({
+    page,
+  }) => {
+    for (const route of ['/', '/lancamentos']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      await dismissConsentIfVisible(page);
+
+      const searchBar = page.locator('app-m3-search-bar').first();
+      const searchInput = searchBar.locator('input[role="combobox"]');
+      await expect(searchInput).toBeVisible();
+
+      // Closed state: aria-controls must not reference an unmounted listbox
+      await expect(searchInput).toHaveAttribute('aria-expanded', 'false');
+      expect(await searchInput.getAttribute('aria-controls')).toBeNull();
+
+      // Open autocomplete dropdown with query "e"
+      await searchInput.focus();
+      await searchInput.fill('e');
+      await expect(searchInput).toHaveAttribute('aria-expanded', 'true');
+
+      const listboxId = await searchInput.getAttribute('aria-controls');
+      expect(listboxId).toBeTruthy();
+
+      const listbox = page.locator(`#${listboxId}[role="listbox"]`);
+      await expect(listbox).toBeVisible();
+
+      const hierarchy = await listbox.evaluate((el) => {
+        const listWrappers = el.querySelectorAll('ul, li').length;
+        const groups = Array.from(el.querySelectorAll('[role="group"]'));
+        const options = Array.from(el.querySelectorAll('[role="option"]'));
+        return {
+          listWrappers,
+          groupCount: groups.length,
+          optionCount: options.length,
+          allGroupsDirectChildren: groups.every((group) => group.parentElement === el),
+          allOptionsDirectGroupChildren: options.every(
+            (option) =>
+              option.parentElement?.getAttribute('role') === 'group' &&
+              option.parentElement?.parentElement === el,
+          ),
+        };
+      });
+
+      expect(hierarchy.listWrappers).toBe(0);
+      expect(hierarchy.groupCount).toBeGreaterThan(0);
+      expect(hierarchy.optionCount).toBeGreaterThan(0);
+      expect(hierarchy.allGroupsDirectChildren).toBe(true);
+      expect(hierarchy.allOptionsDirectGroupChildren).toBe(true);
+
+      const axeResults = await new AxeBuilder({ page })
+        .include('app-m3-search-bar')
+        .withRules(['aria-required-children', 'aria-required-parent', 'list'])
+        .analyze();
+      expect(axeResults.violations).toEqual([]);
+
+      // Escape dismisses dropdown and removes aria-controls
+      await page.keyboard.press('Escape');
+      await expect(searchInput).toHaveAttribute('aria-expanded', 'false');
+      expect(await searchInput.getAttribute('aria-controls')).toBeNull();
+    }
   });
 
   test('launch card cover link displays unclipped inset two-color focus indicator on / and /lancamentos', async ({
