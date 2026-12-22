@@ -17,7 +17,12 @@ import {
   type LaunchFloorPlan,
   type LaunchMediaItem,
 } from '../../core';
-import { M3ButtonDirective, M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ButtonDirective,
+  M3ChipDirective,
+  M3ConnectedGroupDirective,
+  M3ConnectedGroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import { WhatsAppHandoffComponent } from '../shared/whatsapp-handoff.component';
 import { ExpiredTableNoticeComponent } from './expired-table-notice.component';
 import { ImageLightboxComponent } from './image-lightbox.component';
@@ -56,6 +61,8 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
     Option,
     M3ButtonDirective,
     M3ChipDirective,
+    M3ConnectedGroupDirective,
+    M3ConnectedGroupItemDirective,
     WhatsAppHandoffComponent,
     ExpiredTableNoticeComponent,
     ImageLightboxComponent,
@@ -131,19 +138,18 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
 
         @if (categories().length > 2) {
           <div
-            role="group"
+            appM3ConnectedGroup
+            tone="canvas"
             aria-label="Filtrar plantas por tipologia"
-            class="mt-5 flex flex-wrap items-center gap-2"
+            class="mt-5"
           >
             @for (category of categories(); track category.name) {
               @let active = selectedCategory() === category.name;
               <button
                 type="button"
-                appM3Chip
-                tone="canvas"
+                appM3ConnectedGroupItem
                 [active]="active"
                 (click)="selectCategory(category.name)"
-                [attr.aria-pressed]="active"
                 class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 px-4 py-1.5 text-[13px] font-medium sm:min-h-[38px]"
               >
                 <span>{{ category.name }}</span>
@@ -162,17 +168,15 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
         }
 
         <div class="mt-6 grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-          <!-- Mobile (< md): Cluster de chips com quebra responsiva -->
-          <div role="group" aria-label="Selecionar planta" class="terraco-reflow-chips md:hidden">
+          <!-- Mobile (< md): Grupo conectado com quebra responsiva -->
+          <div appM3ConnectedGroup tone="canvas" aria-label="Selecionar planta" class="md:hidden">
             @for (plan of filteredPlans(); track plan.id) {
               @let isSelected = activePlan()?.id === plan.id;
               <button
                 type="button"
-                appM3Chip
-                tone="canvas"
+                appM3ConnectedGroupItem
                 [active]="isSelected"
                 (click)="selectPlan(plan.id)"
-                [attr.aria-pressed]="isSelected"
                 class="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1.5 text-left text-[13px] sm:min-h-[40px]"
               >
                 <span class="terraco-wrap-text">{{ plan.titulo }}</span>

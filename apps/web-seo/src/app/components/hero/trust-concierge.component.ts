@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { UtmService } from '../../core/utm.service';
-import { M3ChipDirective } from '../shared/m3-tactile.directives';
+import {
+  M3ConnectedGroupDirective,
+  M3ConnectedGroupItemDirective,
+} from '../shared/m3-tactile.directives';
 import { WhatsAppHandoffComponent } from '../shared/whatsapp-handoff.component';
 
 export type WhatsAppIntentId = 'plantas' | 'simulacao' | 'visita' | 'duvida';
@@ -65,7 +68,7 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
 
 @Component({
   selector: 'app-trust-concierge',
-  imports: [M3ChipDirective, WhatsAppHandoffComponent],
+  imports: [M3ConnectedGroupDirective, M3ConnectedGroupItemDirective, WhatsAppHandoffComponent],
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -129,19 +132,18 @@ const TRUST_PILLARS: readonly TrustPillar[] = [
             </p>
 
             <div
-              role="group"
+              appM3ConnectedGroup
+              tone="dark"
               aria-label="Assunto para conversa no WhatsApp"
-              class="mt-5 flex flex-wrap gap-2.5 sm:mt-6"
+              class="mt-5 sm:mt-6"
             >
               @for (option of intentOptions; track option.id) {
                 @let active = selectedIntentId() === option.id;
                 <button
                   type="button"
-                  appM3Chip
-                  tone="dark"
+                  appM3ConnectedGroupItem
                   [active]="active"
                   (click)="selectIntent(option.id)"
-                  [attr.aria-pressed]="active"
                   class="inline-flex min-h-[44px] w-auto items-center px-4 py-2 text-left text-[13px] leading-[1.3] sm:text-[14px]"
                 >
                   <span>{{ option.label }}</span>
