@@ -157,8 +157,8 @@ function resolveKnownNeighborhood(
                   #searchBarRef
                   inputId="explorer-search"
                   ariaLabel="Filtrar lançamentos"
-                  labelText="Filtrar por bairro ou lançamento"
-                  placeholder="Bairro ou lançamento"
+                  labelText="Filtrar por bairro, lançamento ou tipologia"
+                  placeholder="Bairro, lançamento ou tipologia"
                   submitLabel="Buscar"
                   size="compact"
                   [value]="searchInput()"
