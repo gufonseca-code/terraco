@@ -310,12 +310,15 @@ interface EditorialPillar {
                 </div>
 
                 @if (matchingLaunches().length > 0) {
-                  <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+                  <div
+                    class="terraco-no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 lg:gap-8"
+                  >
                     @for (launch of matchingLaunches(); track launch.slug) {
                       <app-launch-card
                         [launch]="launch"
                         headingLevel="h3"
                         [priority]="$index < 3"
+                        class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
                       />
                     }
                   </div>
@@ -356,12 +359,15 @@ interface EditorialPillar {
                           }
                         </div>
 
-                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+                        <div
+                          class="terraco-no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 lg:gap-8"
+                        >
                           @for (launch of nearbyLaunches(); track launch.slug) {
                             <app-launch-card
                               [launch]="launch"
                               headingLevel="h4"
                               [priority]="$index < 3"
+                              class="w-[82vw] max-w-[332px] shrink-0 snap-start md:w-auto md:max-w-none"
                             />
                           }
                         </div>

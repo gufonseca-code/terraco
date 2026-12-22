@@ -233,3 +233,32 @@ describe('BairrosPageComponent accented matching and filter predicates', () => {
     ]);
   });
 });
+
+describe('BairrosPageComponent mobile horizontal snap rail', () => {
+  it('renders neighborhood cards inside a mobile horizontal snap rail with ~82vw card sizing below md', async () => {
+    const fixture = await setupBairrosPage();
+    const host = fixture.nativeElement as HTMLElement;
+    const articles = Array.from(host.querySelectorAll('article'));
+
+    expect(articles.length).toBe(BAIRROS_BH.length);
+
+    const rail = articles[0]?.parentElement;
+    expect(rail).not.toBeNull();
+    expect(rail!.className).toContain('terraco-no-scrollbar');
+    expect(rail!.className).toContain('overflow-x-auto');
+    expect(rail!.className).toContain('snap-x');
+    expect(rail!.className).toContain('snap-mandatory');
+    expect(rail!.className).toContain('-mx-4');
+    expect(rail!.className).toContain('px-4');
+    expect(rail!.className).toContain('scroll-px-4');
+    expect(rail!.className).toContain('md:divide-y');
+
+    for (const article of articles) {
+      expect(article.className).toContain('w-[82vw]');
+      expect(article.className).toContain('max-w-[332px]');
+      expect(article.className).toContain('shrink-0');
+      expect(article.className).toContain('snap-start');
+      expect(article.className).toContain('lg:grid-cols-12');
+    }
+  });
+});

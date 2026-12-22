@@ -1261,6 +1261,16 @@ blockquote {
     overflow-wrap: anywhere;
     min-width: 0;
   }
+
+  /* Ocultar scrollbar visual mantendo rolagem horizontal tátil em trilhas mobile */
+  .terraco-no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .terraco-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Transições suaves do Angular Router (View Transitions API) */
@@ -1292,8 +1302,8 @@ blockquote {
 }
 
 ::view-transition-group(*) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease-enter);
+  animation-duration: var(--duration-spring-default);
+  animation-timing-function: var(--ease-spring-default);
 }
 
 ::view-transition-image-pair(*) {

@@ -8,6 +8,7 @@ import {
 import { provideRouter, Router } from '@angular/router';
 import { LANCAMENTOS, QUICK_NEIGHBORHOODS } from '../core/lancamentos.data';
 import { LancamentosService } from '../core/lancamentos.service';
+import { ViewTransitionStateService } from '../components/shared/view-transition.directive';
 import { HomePageComponent } from './home.page';
 
 class StubIntersectionObserver implements IntersectionObserver {
@@ -256,5 +257,59 @@ describe('HomePageComponent anchor wrappers', () => {
     expect(buttons).toHaveLength(1);
     expect(buttons[0].closest('app-favorite-button')).not.toBeNull();
     expect(buttons[0].closest('.z-20')).not.toBeNull();
+  });
+
+  it('assigns lead launch view-transition names exclusively to the visible slot and omits page-heading', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const vtState = TestBed.inject(ViewTransitionStateService);
+    const leadSlug = LANCAMENTOS[0].slug;
+
+    const heroHeading = host.querySelector('#hero-heading') as HTMLElement | null;
+    expect(heroHeading).not.toBeNull();
+    expect(heroHeading?.style.getPropertyValue('view-transition-name')).toBe('');
+
+    const heroLeadImg = host.querySelector(
+      '[data-testid="hero-lead-cover-image"]',
+    ) as HTMLElement | null;
+    const heroLeadTitle = host.querySelector('app-hero-search article h2') as HTMLElement | null;
+    const mobileLeadCard = host.querySelector(
+      'app-featured-launches .lg\\:hidden app-launch-card',
+    ) as HTMLElement | null;
+    const mobileLeadImg = mobileLeadCard?.querySelector(
+      '[data-testid="lancamentos-cover-image"]',
+    ) as HTMLElement | null;
+    const mobileLeadTitle = mobileLeadCard?.querySelector('h3') as HTMLElement | null;
+
+    expect(heroLeadImg).not.toBeNull();
+    expect(heroLeadTitle).not.toBeNull();
+    expect(mobileLeadImg).not.toBeNull();
+    expect(mobileLeadTitle).not.toBeNull();
+
+    // Desktop (>= 1024px): Hero owns launch-image and launch-title; hidden mobile card emits none
+    vtState.isDesktopViewport.set(true);
+    vtState.activate(leadSlug);
+    await fixture.whenStable();
+
+    expect(heroLeadImg?.style.getPropertyValue('view-transition-name')).toBe(
+      `launch-image-${leadSlug}`,
+    );
+    expect(heroLeadTitle?.style.getPropertyValue('view-transition-name')).toBe(
+      `launch-title-${leadSlug}`,
+    );
+    expect(mobileLeadImg?.style.getPropertyValue('view-transition-name')).toBe('');
+    expect(mobileLeadTitle?.style.getPropertyValue('view-transition-name')).toBe('');
+
+    // Mobile (< 1024px): FeaturedLaunches mobile card owns names; hidden desktop hero emits none
+    vtState.isDesktopViewport.set(false);
+    await fixture.whenStable();
+
+    expect(heroLeadImg?.style.getPropertyValue('view-transition-name')).toBe('');
+    expect(heroLeadTitle?.style.getPropertyValue('view-transition-name')).toBe('');
+    expect(mobileLeadImg?.style.getPropertyValue('view-transition-name')).toBe(
+      `launch-image-${leadSlug}`,
+    );
+    expect(mobileLeadTitle?.style.getPropertyValue('view-transition-name')).toBe(
+      `launch-title-${leadSlug}`,
+    );
   });
 });

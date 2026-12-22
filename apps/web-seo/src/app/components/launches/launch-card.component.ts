@@ -44,8 +44,6 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block h-full @container',
-    '(pointerdown)': 'activateTransition()',
-    '(keydown.enter)': 'activateTransition()',
   },
   template: `
     @let item = launch();
@@ -72,6 +70,7 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
           [priority]="priority()"
           appViewTransition="launch-image"
           [vtSlug]="item.slug"
+          [vtEnabled]="viewTransitionEnabled()"
           class="h-full w-full rounded-[20px] object-cover object-center transition-transform duration-300 ease-out motion-reduce:transition-none group-hover:scale-[1.02] motion-reduce:group-hover:scale-100"
         />
 
@@ -106,10 +105,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             <h3
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
+              [vtEnabled]="viewTransitionEnabled()"
               class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
+                (pointerdown)="activateTransition($event)"
+                (keydown.enter)="activateTransition($event)"
                 class="transition-colors duration-150 hover:text-brand group-hover:text-brand after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
                 {{ item.nome }}
@@ -119,10 +121,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             <h4
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
+              [vtEnabled]="viewTransitionEnabled()"
               class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
+                (pointerdown)="activateTransition($event)"
+                (keydown.enter)="activateTransition($event)"
                 class="transition-colors duration-150 hover:text-brand group-hover:text-brand after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
                 {{ item.nome }}
@@ -132,10 +137,13 @@ export function resolveLaunchThirdSpec(launch: LancamentoListSummary): LaunchThi
             <h2
               appViewTransition="launch-title"
               [vtSlug]="item.slug"
+              [vtEnabled]="viewTransitionEnabled()"
               class="font-display text-[1.25rem] font-medium not-italic leading-[1.2] tracking[-0.015em] text-ink"
             >
               <a
                 [routerLink]="['/lancamentos', item.slug]"
+                (pointerdown)="activateTransition($event)"
+                (keydown.enter)="activateTransition($event)"
                 class="transition-colors duration-150 hover:text-brand group-hover:text-brand after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
                 {{ item.nome }}
@@ -215,10 +223,18 @@ export class LaunchCardComponent {
   readonly headingLevel = input<'h2' | 'h3' | 'h4'>('h2');
   readonly priority = input<boolean>(false);
   readonly cardId = input<string | null>(null);
+  readonly viewTransitionEnabled = input<boolean>(true);
 
   readonly thirdSpec = computed(() => resolveLaunchThirdSpec(this.launch()));
 
-  activateTransition(): void {
+  activateTransition(event?: Event): void {
+    if (!this.viewTransitionEnabled()) {
+      return;
+    }
+    const target = event?.target;
+    if (target instanceof Element && target.closest('app-favorite-button')) {
+      return;
+    }
     this.viewTransitionState.activate(this.launch().slug);
   }
 }
