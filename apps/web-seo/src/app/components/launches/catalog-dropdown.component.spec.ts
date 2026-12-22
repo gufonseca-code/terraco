@@ -211,4 +211,28 @@ describe('CatalogDropdownComponent', () => {
       });
     }
   });
+
+  it('renders optional caption and hairline divider classes for pinned options', async () => {
+    fixture.componentRef.setInput('options', [
+      { value: 'Todos', label: 'Todos os bairros' },
+      { value: 'Buritis', label: 'Buritis', caption: 'Sem lançamentos', pinned: true },
+      { value: 'Estoril', label: 'Estoril' },
+    ]);
+    fixture.componentRef.setInput('selectedValue', 'Buritis');
+    fixture.componentRef.setInput('open', true);
+    await fixture.whenStable();
+
+    const options = Array.from(
+      fixture.nativeElement.querySelectorAll('#bairro-filter-listbox li[role="option"]'),
+    ) as HTMLElement[];
+    expect(options).toHaveLength(3);
+    expect(options[0].getAttribute('aria-selected')).toBe('false');
+    expect(options[1].textContent).toContain('Buritis');
+    expect(options[1].textContent).toContain('Sem lançamentos');
+    expect(options[1].textContent).toContain('✓');
+    expect(options[1].getAttribute('aria-selected')).toBe('true');
+    expect(options[1].className).toContain('after:h-px');
+    expect(options[2].className).not.toContain('after:h-px');
+    expect(document.activeElement).toBe(options[1]);
+  });
 });
