@@ -1157,7 +1157,7 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
                       Outros lançamentos em BH para comparar
                     </h2>
                     <p class="text-[14px] font-normal text-ink-muted">
-                      Compare plantas, bairros e condições antes de decidir.
+                      Compare plantas, bairros e valores de referência antes de decidir.
                     </p>
                   </div>
 
@@ -1194,6 +1194,68 @@ const SCROLL_SETTLE_MAX_WAIT_MS = 1400;
       }
 
       <app-launch-journey [slug]="item().slug" [whatsappHref]="primaryWhatsappHref()" />
+
+      @if (hasConditionsOrDisclaimers()) {
+        <section
+          aria-label="Condições e avisos"
+          data-testid="launch-conditions-disclaimers"
+          class="border-t border-border-subtle bg-canvas py-12 sm:py-16"
+        >
+          <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+              @if (specialConditions().length > 0) {
+                <div
+                  [class]="
+                    legalNotices().length > 0
+                      ? 'rounded-2xl border border-border-subtle bg-elevated p-6 shadow-card md:p-8 lg:col-span-7'
+                      : 'rounded-2xl border border-border-subtle bg-elevated p-6 shadow-card md:p-8 lg:col-span-12'
+                  "
+                >
+                  <h2
+                    id="special-conditions-heading"
+                    class="mb-5 font-display text-xl font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                  >
+                    Condições comerciais
+                  </h2>
+                  <ul class="space-y-3.5 text-sm leading-relaxed text-ink-muted">
+                    @for (condition of specialConditions(); track condition) {
+                      <li class="flex items-start gap-3">
+                        <span
+                          aria-hidden="true"
+                          class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warning-fg"
+                        ></span>
+                        <span>{{ condition }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (legalNotices().length > 0) {
+                <div
+                  [class]="
+                    specialConditions().length > 0
+                      ? 'rounded-2xl border border-border-subtle bg-surface/80 p-6 md:p-8 lg:col-span-5'
+                      : 'rounded-2xl border border-border-subtle bg-surface/80 p-6 md:p-8 lg:col-span-12'
+                  "
+                >
+                  <h2
+                    id="legal-notices-heading"
+                    class="mb-4 font-display text-lg font-medium not-italic leading-[1.2] tracking-[-0.015em] text-ink"
+                  >
+                    Avisos legais
+                  </h2>
+                  <ul class="space-y-3 text-xs leading-relaxed text-ink-muted">
+                    @for (notice of legalNotices(); track notice) {
+                      <li>{{ notice }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+      }
 
       <!-- Faixa de contraste Grafite Quente (#1C1B19) com chips em 1 toque -->
       <section
@@ -1453,6 +1515,18 @@ export class PrimeViewLandingComponent {
         'Estimativa do estudo de novembro de 2026, sem garantia de rentabilidade e antes de condomínio, IPTU, vacância e impostos.',
     };
   });
+
+  readonly specialConditions = computed<readonly string[]>(() =>
+    (this.item().condicoesEspeciais ?? []).map((entry) => entry.trim()).filter(Boolean),
+  );
+
+  readonly legalNotices = computed<readonly string[]>(() =>
+    (this.item().avisosLegais ?? []).map((entry) => entry.trim()).filter(Boolean),
+  );
+
+  readonly hasConditionsOrDisclaimers = computed(
+    () => this.specialConditions().length > 0 || this.legalNotices().length > 0,
+  );
 
   readonly pilaresList = computed<readonly LaunchPilarGroup[]>(() => {
     const current = this.item();

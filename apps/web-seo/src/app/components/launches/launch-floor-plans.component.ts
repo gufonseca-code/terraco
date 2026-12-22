@@ -104,7 +104,7 @@ const PLAN_INTENT_OPTIONS: readonly PlanIntentOption[] = [
             </h2>
             <p class="max-w-2xl text-sm font-normal leading-relaxed text-ink-muted">
               Explore as opções de {{ item().metragem }} sem cadastro. Selecione uma planta para
-              ampliar os detalhes ou consultar condições.
+              ampliar os detalhes ou tirar dúvidas no WhatsApp.
             </p>
           </div>
 

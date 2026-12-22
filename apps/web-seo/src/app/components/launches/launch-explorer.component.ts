@@ -145,8 +145,8 @@ function resolveKnownNeighborhood(
               Lançamentos em Belo Horizonte
             </h1>
             <p class="text-[15px] font-normal leading-[1.55] text-ink-muted sm:text-base">
-              Compare tipologias, metragens e condições em Belo Horizonte antes de falar com alguém.
-              Salve seus favoritos ou tire dúvidas direto no WhatsApp.
+              Compare tipologias, metragens e valores de referência em Belo Horizonte antes de falar
+              com alguém. Salve seus favoritos ou tire dúvidas direto no WhatsApp.
             </p>
           </header>
 

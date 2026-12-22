@@ -147,7 +147,7 @@ export class SeoService {
     const summaryPart = item.tagline?.trim()
       ? item.tagline.trim().replace(/\.$/, '')
       : `${item.quartos}, ${item.metragem}`;
-    const description = `${item.nome} no ${item.bairro}, ${item.cidade}: ${summaryPart} (${item.quartos}, ${item.metragem}). Veja plantas, valores e condições abertas na página.`;
+    const description = `${item.nome} no ${item.bairro}, ${item.cidade}: ${summaryPart} (${item.quartos}, ${item.metragem}). Veja plantas, valores de referência e atendimento direto no WhatsApp.`;
     const socialImageUrl = this.buildAbsoluteUrl(item.imagem);
 
     this.clearJsonLd(LAUNCH_JSONLD_ID);
