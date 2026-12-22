@@ -2,7 +2,7 @@
 /**
  * Verifies that every `RenderMode.Prerender` route configured in
  * `apps/web-seo/src/app/app.routes.server.ts` produced a non-empty `index.html`
- * under `apps/web-seo/dist/web-seo/browser/`.
+ * under `apps/web-seo/dist/web-seo/browser/` without 404 or error fallback markers.
  *
  * Parameterized routes are expanded from the canonical TypeScript catalogs
  * (`LANCAMENTOS`, `BAIRROS_BH`) filtered by `published !== false` to match
@@ -241,6 +241,78 @@ export function routeToIndexHtmlPath(route, distBrowserDir = DIST_BROWSER_DIR) {
     : path.join(distBrowserDir, 'index.html');
 }
 
+const TITLE_TAG_PATTERN = /<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/i;
+const NOT_FOUND_TITLE_PATTERN = /página não encontrada/i;
+const META_TAG_PATTERN = /<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+const HTML_ATTR_PATTERN = /([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+const ERROR_MARKER_PATTERNS = [
+  {
+    pattern: /<app-not-found-page(?=[\s/>])/i,
+    reason: 'contains <app-not-found-page> error fallback',
+  },
+  {
+    pattern: /<app-page-error-fallback(?=[\s/>])/i,
+    reason: 'contains <app-page-error-fallback> error fallback',
+  },
+  {
+    pattern: /<app-error-state(?=[\s/>])/i,
+    reason: 'contains <app-error-state> error fallback',
+  },
+  {
+    pattern: /\brole\s*=\s*(?:"alert"|'alert'|alert(?=[\s/>]))/i,
+    reason: 'contains role="alert" error marker',
+  },
+];
+
+/**
+ * Validates prerendered HTML content for missing/404 titles, robots noindex
+ * directives, and Angular error fallback markup.
+ *
+ * @param {string} html
+ * @returns {string[]} List of failure reasons (empty if valid)
+ */
+export function validatePrerenderedHtml(html) {
+  const reasons = [];
+
+  const titleMatch = html.match(TITLE_TAG_PATTERN);
+  if (!titleMatch) {
+    reasons.push('missing <title> tag');
+  } else {
+    const titleText = titleMatch[1].replace(/\s+/g, ' ').trim();
+    if (titleText.length === 0) {
+      reasons.push('empty <title> tag');
+    } else if (NOT_FOUND_TITLE_PATTERN.test(titleText)) {
+      reasons.push(`404 <title> ("${titleText}")`);
+    }
+  }
+
+  for (const metaMatch of html.matchAll(META_TAG_PATTERN)) {
+    const attrs = new Map();
+    for (const attrMatch of metaMatch[0].matchAll(HTML_ATTR_PATTERN)) {
+      const name = attrMatch[1].toLowerCase();
+      const value = attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '';
+      attrs.set(name, value);
+    }
+
+    if (attrs.get('name')?.trim().toLowerCase() === 'robots') {
+      const content = attrs.get('content') ?? '';
+      const hasNoindex = content.split(/[\s,]+/).some((token) => token.toLowerCase() === 'noindex');
+      if (hasNoindex) {
+        reasons.push('robots meta tag contains "noindex"');
+        break;
+      }
+    }
+  }
+
+  for (const { pattern, reason } of ERROR_MARKER_PATTERNS) {
+    if (pattern.test(html)) {
+      reasons.push(reason);
+    }
+  }
+
+  return reasons;
+}
+
 /**
  * Verifies that every expected prerendered route has an existing, non-empty `index.html`.
  *
@@ -277,17 +349,30 @@ export async function verifyPrerenderRoutes(options = {}) {
     const filePath = routeToIndexHtmlPath(route, distBrowserDir);
     const relativePath = path.relative(ROOT_DIR, filePath);
 
+    let fileStats;
     try {
-      const fileStats = await stat(filePath);
-      if (!fileStats.isFile()) {
-        failures.push({ route: `/${route}`, filePath: relativePath, reason: 'not a file' });
-      } else if (fileStats.size === 0) {
-        failures.push({ route: `/${route}`, filePath: relativePath, reason: 'empty (0 bytes)' });
+      fileStats = await stat(filePath);
+    } catch {
+      failures.push({ route: `/${route}`, filePath: relativePath, reason: 'missing' });
+      continue;
+    }
+
+    if (!fileStats.isFile()) {
+      failures.push({ route: `/${route}`, filePath: relativePath, reason: 'not a file' });
+    } else if (fileStats.size === 0) {
+      failures.push({ route: `/${route}`, filePath: relativePath, reason: 'empty (0 bytes)' });
+    } else {
+      const html = await readFile(filePath, 'utf8');
+      const htmlErrors = validatePrerenderedHtml(html);
+      if (htmlErrors.length > 0) {
+        failures.push({
+          route: `/${route}`,
+          filePath: relativePath,
+          reason: htmlErrors.join('; '),
+        });
       } else {
         verified.push({ route: `/${route}`, filePath: relativePath, bytes: fileStats.size });
       }
-    } catch {
-      failures.push({ route: `/${route}`, filePath: relativePath, reason: 'missing' });
     }
   }
 
@@ -347,7 +432,7 @@ async function main() {
 
   if (failures.length > 0) {
     console.error(
-      `Prerender verification failed (${failures.length} missing or empty route${failures.length === 1 ? '' : 's'}):`,
+      `Prerender verification failed (${failures.length} missing, empty, or invalid route${failures.length === 1 ? '' : 's'}):`,
     );
     for (const failure of failures) {
       console.error(`  - ${failure.filePath} (${failure.reason})`);
