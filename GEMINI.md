@@ -20,14 +20,17 @@ Monorepo with an Angular prerendered static web app (`apps/web-seo`), shared des
   - Dev: `npm run dev`
   - Lint: `npm run lint`
   - Format check: `npm run format:check` (auto-fix with `npm run format`)
+  - Design tokens parity & guardrails: `npm run check-tokens` (regenerate `branding/tokens.css` and `apps/web-seo/src/theme.generated.css` from `branding/tokens.json` with `npm run build:tokens`)
   - Typecheck: `npm run typecheck`
   - Build (static prerender + SEO assets): `npm run build`
   - Verify prerendered routes: `npm run verify:prerender`
+  - Verify Cloudflare Workers config & asset rules (offline dry-run, after `npm run build`): `npm run verify:workers`
   - Static preview server: `npm run start -- --port 3105`
   - Unit tests (root scripts + Angular Vitest): `npm test`
   - E2E: `npm run test:e2e`
   - E2E (reuse existing build, matches CI): `PLAYWRIGHT_SKIP_BUILD=1 npm run test:e2e` (fails fast if `apps/web-seo/dist/web-seo/browser/index.html` is missing)
   - Lighthouse CI (PR-blocking, after `npm run build`): `npx -y @lhci/cli@0.14.0 autorun`
+  - Live production SEO parity audit (scheduled daily & manual via `.github/workflows/seo-live-parity.yml`; runs against live production, not offline): `node scripts/verify-live-seo.mjs --base-url "https://meuterraco.com.br"`
 - Commits automatically run `.husky/pre-commit` (`npx --no-install lint-staged`) to validate staged files with ESLint and Prettier.
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.
 - When switching major phases or opening parallel workstreams, write a short handoff note with verified decisions and file paths instead of relying on mid-session compaction.
