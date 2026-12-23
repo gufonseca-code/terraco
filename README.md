@@ -112,7 +112,7 @@ npm test
 npm run test:e2e
 
 # Lighthouse CI (PR-blocking, requires `npm run build` first)
-npx -y @lhci/cli@0.14.0 autorun
+npm run test:lighthouse
 ```
 
 ### Pre-Commit Hooks (Husky & `lint-staged`)
