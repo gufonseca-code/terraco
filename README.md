@@ -10,7 +10,7 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 - **Styling & Design System (`branding/`):** Tailwind CSS `4` (`@tailwindcss/postcss`), canonical design tokens (`branding/tokens.json`, `branding/tokens.css`, `branding/DESIGN.md`)
 - **Typography:** `Fraunces` (variable display serif) and `Plus Jakarta Sans` (body & geometric UI sans)
 - **Cloud & Hosting (`apps/web-seo/wrangler.jsonc`, `apps/web-seo/public/_headers`):** **Cloudflare Workers** (`terraco` worker deployed via `Workers Builds: terraco` from `gufonseca-code/terraco`), serving static prerendered assets from `apps/web-seo/dist/web-seo/browser` at `https://meuterraco.com.br` with security and cache headers defined in `apps/web-seo/public/_headers`
-- **CI & Verification (`.github/workflows/e2e.yml`, `e2e/`):** GitHub Actions CI running ESLint, Prettier format check, app/spec/tools TypeScript typechecks, static prerender build + route verification, script & Vitest unit tests, Playwright E2E tests, and PR-blocking Lighthouse CI (`.lighthouserc.json`)
+- **CI & Verification (`.github/workflows/e2e.yml`, `.github/workflows/seo-live-parity.yml`, `e2e/`):** GitHub Actions CI running ESLint, Prettier format check, design tokens parity & guardrails (`npm run check-tokens`), app/spec/tools TypeScript typechecks, static prerender build + route verification + Cloudflare Workers config verification (`npm run verify:workers`), script & Vitest unit tests, Playwright E2E tests, PR-blocking Lighthouse CI (`.lighthouserc.json`), and scheduled/manual live production SEO parity audits (`seo-live-parity.yml`)
 
 ---
 
@@ -20,10 +20,14 @@ Curated residential real estate launches platform for Belo Horizonte, MG, archit
 .
 ├── .github/
 │   └── workflows/
-│       └── e2e.yml                # GitHub Actions CI: lint, format, typecheck, build, unit, E2E & Lighthouse
+│       ├── e2e.yml                # GitHub Actions CI: lint, format, tokens, typecheck, build, workers, unit, E2E & Lighthouse
+│       └── seo-live-parity.yml    # Scheduled/manual live production SEO parity audit against meuterraco.com.br
 ├── playwright.config.ts           # Builds & launches the static preview server for E2E verification
 ├── scripts/
+│   ├── build-design-tokens.mjs    # Generates branding/tokens.css & apps/web-seo/src/theme.generated.css from branding/tokens.json
+│   ├── check-design-tokens.mjs    # Verifies design token parity & styling guardrails (`npm run check-tokens`)
 │   ├── serve-static.mjs           # Local static preview server applying apps/web-seo/public/_headers
+│   ├── verify-live-seo.mjs        # Audits live production redirects, static SEO artifacts, metadata, JSON-LD & 404s
 │   └── verify-prerender-routes.mjs # Verifies all expected prerendered HTML routes exist and are non-empty
 ├── branding/
 │   ├── DESIGN.md                  # Visual direction, typography scale & anti-slop guardrails
@@ -90,10 +94,11 @@ npm ci && npm --prefix apps/web-seo ci
 # Start Angular development server (http://localhost:4200)
 npm run dev
 
-# Lint, format check, and typecheck (app, unit specs & root tools/E2E)
+# Lint, format check, design tokens parity, and typecheck (app, unit specs & root tools/E2E)
 # (ESLint and Prettier also run automatically on staged files via pre-commit hook)
 npm run lint
 npm run format:check
+npm run check-tokens # Regenerate token CSS from branding/tokens.json with `npm run build:tokens`
 npm run typecheck
 
 # Build static prerendered bundle & SEO assets (apps/web-seo/dist/web-seo/browser/)
@@ -101,6 +106,9 @@ npm run build
 
 # Verify all prerendered public routes exist and are non-empty
 npm run verify:prerender
+
+# Verify Cloudflare Workers config & static asset rules (offline dry-run, after `npm run build`)
+npm run verify:workers
 
 # Start local static preview server on a custom port (after `npm run build`)
 npm run start -- --port 3105
@@ -113,6 +121,10 @@ npm run test:e2e
 
 # Lighthouse CI (PR-blocking, requires `npm run build` first)
 npx -y @lhci/cli@0.14.0 autorun
+
+# Live production SEO parity audit (scheduled daily & manual via .github/workflows/seo-live-parity.yml;
+# runs against live production over the network, not offline against a local build)
+node scripts/verify-live-seo.mjs --base-url "https://meuterraco.com.br"
 ```
 
 ### Pre-Commit Hooks (Husky & `lint-staged`)
