@@ -284,11 +284,20 @@ describe('LaunchFloorPlansComponent', () => {
     expect(options.length).toBe(primeView.plantas!.length);
     for (const option of options) {
       expect(option.className).toContain('min-h-[44px]');
+      expect(option.classList.contains('shrink-0')).toBe(true);
     }
 
     const tabbableOptions = options.filter((el) => el.getAttribute('tabindex') === '0');
     expect(tabbableOptions.length).toBe(1);
     expect(tabbableOptions[0]).toBe(options[0]);
+
+    component.selectPlan(primeView.plantas![1].id);
+    await fixture.whenStable();
+    expect(options[1].className).toContain('border-ink');
+    expect(options[0].className).not.toContain('border-ink');
+    for (const option of options) {
+      expect(option.classList.contains('shrink-0')).toBe(true);
+    }
   });
 
   it('deduplicates area badges when plan.titulo already contains plan.metragem on Prime View and Horizon', async () => {
