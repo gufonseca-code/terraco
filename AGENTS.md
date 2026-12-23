@@ -98,11 +98,16 @@ npm --prefix apps/web-seo audit --audit-level=high
 
 ## Live Production SEO Parity Audit (`.github/workflows/seo-live-parity.yml`)
 
-This workflow runs on a daily schedule (`09:00 UTC`) and via manual `workflow_dispatch` against live production (`https://meuterraco.com.br`). It audits live redirects, static SEO artifacts (`robots.txt`, `sitemap.xml`, `llms.txt`, `.well-known/ard.json`), HTML metadata/JSON-LD, and `404` responses, and is **not** an offline local build check:
+This workflow runs on a daily schedule (`09:00 UTC`) and via manual `workflow_dispatch` against live production (`https://meuterraco.com.br`), checking out `main` by default (matching the Cloudflare Workers production deployment branch) rather than the default `dev` branch. If `scripts/verify-live-seo.mjs` has not yet been promoted to `main`, the workflow records a skip notice in `$GITHUB_STEP_SUMMARY` and exits `0` without installing dependencies. To test unreleased changes on `dev` against a preview deployment, trigger `workflow_dispatch` with `ref: dev` and a custom `base_url`.
+
+It audits live redirects, static SEO artifacts (`robots.txt`, `sitemap.xml`, `llms.txt`, `.well-known/ard.json`), HTML metadata/JSON-LD, and `404` responses, and is **not** an offline local build check:
 
 ```bash
-# Audit live production SEO parity (requires network access to the deployed site)
-node scripts/verify-live-seo.mjs --base-url "https://meuterraco.com.br"
+# Audit live production SEO parity (defaults to https://meuterraco.com.br; requires network access)
+node scripts/verify-live-seo.mjs
+
+# Audit a custom preview or staging URL
+node scripts/verify-live-seo.mjs --base-url "https://preview.meuterraco.com.br"
 ```
 
 ## Common Local Development Commands
