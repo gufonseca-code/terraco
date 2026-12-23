@@ -3,6 +3,7 @@ import {
   type SingleTipologiaOption,
   deriveTipologiasFromText,
   matchesTipologiaFilter,
+  resolveKnownTipologia,
 } from './filter-taxonomy';
 import { normalizeSearchText } from './format.utils';
 import type { UtmParams } from './utm.service';
@@ -2388,6 +2389,7 @@ export function filterLancamentos<T extends LancamentoListSummary = Lancamento>(
   sortBy: LaunchSortOrder | string | null = null,
 ): T[] {
   const normalized = normalizeSearchText(query);
+  const resolvedQueryTipologia = resolveKnownTipologia(query);
   const normalizedBairro = normalizeSearchText(bairroFilter).replace(/-/g, ' ');
   const resolvedObjetivo = normalizeObjetivoFilter(objetivoFilter);
   const resolvedPriceTier = normalizePriceTierFilter(priceTier);
@@ -2423,6 +2425,10 @@ export function filterLancamentos<T extends LancamentoListSummary = Lancamento>(
     }
 
     if (!normalized) return true;
+
+    if (resolvedQueryTipologia) {
+      return matchesTipologiaFilter(tipologiaHaystack, resolvedQueryTipologia, availableTipologias);
+    }
 
     const searchable = normalizeSearchText(
       [

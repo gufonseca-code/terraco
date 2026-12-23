@@ -496,7 +496,8 @@ export class M3SearchBarComponent {
         const matchesName = normName.includes(normalized);
         const matchesBairro = normBairro.includes(normalized);
         const matchesTypology =
-          normalized !== 'todas' && matchesTipologiaFilter(typologyHaystack, normalized);
+          normalized !== 'todas' &&
+          matchesTipologiaFilter(typologyHaystack, normalized, launch.tipologiasDisponiveis);
 
         const rank = matchesNamePrefix
           ? 0
