@@ -170,8 +170,8 @@ export function shouldDisplayPlanAreaBadge(
                   [label]="plan.titulo"
                   [class]="
                     isSelected
-                      ? 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-ink bg-surface p-3.5 text-left text-ink sm:p-4'
-                      : 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55 sm:p-4'
+                      ? 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 shrink-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-ink bg-surface p-3.5 text-left text-ink sm:p-4'
+                      : 'terraco-m3-select-card group flex min-h-[44px] w-full min-w-0 shrink-0 cursor-pointer flex-col justify-between gap-2 border-[1.5px] border-transparent bg-transparent p-3.5 text-left text-ink hover:bg-surface/55 sm:p-4'
                   "
                 >
                   <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
