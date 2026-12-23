@@ -93,6 +93,20 @@ npm audit --audit-level=high
 npm --prefix apps/web-seo audit --audit-level=high
 ```
 
+### Live Production SEO Parity (`.github/workflows/seo-live-parity.yml`)
+
+The scheduled `SEO Live Parity` workflow runs daily against `https://meuterraco.com.br` and always checks out `main` (matching the Cloudflare Workers production deployment branch) rather than the default `dev` branch. If `scripts/verify-live-seo.mjs` has not yet been promoted to `main`, the workflow records a skip notice in `$GITHUB_STEP_SUMMARY` and exits `0` without installing dependencies. To test unreleased changes on `dev` against a preview deployment, trigger `workflow_dispatch` with `ref: dev` and a custom `base_url`.
+
+Run the parity audit locally from the monorepo root:
+
+```bash
+# Audit production (defaults to https://meuterraco.com.br)
+node scripts/verify-live-seo.mjs
+
+# Audit a custom preview or staging URL
+node scripts/verify-live-seo.mjs --base-url https://preview.meuterraco.com.br
+```
+
 ## Common Local Development Commands
 
 ```bash
