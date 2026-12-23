@@ -409,6 +409,48 @@ describe('global CSS skeleton layers, motion tokens, and reduced-motion icon tra
     expect(reducedDecls.get('animation')?.value).toBe('none');
     expect(reducedDecls.get('animation')?.important).toBe(true);
   });
+
+  it('defines a semantic non-overlapping z-index scale in :root and native ::backdrop styling for the mobile navigation dialog', () => {
+    const rootDecls = new Map<string, string>();
+    stylesRoot.each((node) => {
+      if (node.type === 'rule' && node.selector === ':root') {
+        node.walkDecls((decl) => {
+          rootDecls.set(decl.prop, decl.value);
+        });
+      }
+    });
+
+    const scale = [
+      Number(rootDecls.get('--z-in-page-control')),
+      Number(rootDecls.get('--z-in-page-dropdown')),
+      Number(rootDecls.get('--z-sticky-header')),
+      Number(rootDecls.get('--z-floating-tray')),
+      Number(rootDecls.get('--z-floating-banner')),
+      Number(rootDecls.get('--z-floating-alert')),
+    ];
+    expect(scale).toEqual([20, 30, 40, 45, 50, 60]);
+    for (let i = 1; i < scale.length; i++) {
+      expect(scale[i]).toBeGreaterThan(scale[i - 1]);
+    }
+
+    let nativeBackdropRule: Rule | undefined;
+    let legacyBackdropRule: Rule | undefined;
+    stylesRoot.walkRules((rule) => {
+      if (rule.selectors.includes('.terraco-mobile-sheet-dialog::backdrop')) {
+        nativeBackdropRule = rule;
+      }
+      if (rule.selectors.includes('.terraco-mobile-sheet-backdrop')) {
+        legacyBackdropRule = rule;
+      }
+    });
+
+    expect(legacyBackdropRule).toBeUndefined();
+    expect(nativeBackdropRule).toBeDefined();
+    expect(getDeclarations(nativeBackdropRule!).get('background-color')?.value).toBe(
+      'rgba(28, 27, 25, 0.28)',
+    );
+    expect(getDeclarations(nativeBackdropRule!).get('backdrop-filter')?.value).toBe('blur(2px)');
+  });
 });
 
 describe('semantic focus and non-text contrast token system', () => {

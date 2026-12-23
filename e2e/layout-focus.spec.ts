@@ -196,11 +196,14 @@ test.describe('Main landmark IDs and layout focus management', () => {
     expect(outline.outlineWidth).toBe('2px');
   });
 
-  test('mobile navigation drawer keeps toggle interactive above backdrop, includes it in Tab order, and manages focus', async ({
+  test('mobile navigation dialog opens in top layer above floating bars, traps focus natively, and supports light-dismiss', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/bairros');
+
+    const consentBanner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    await expect(consentBanner).toBeVisible();
 
     const menuToggle = page.getByRole('button', {
       name: 'Abrir menu de navegação',
@@ -208,34 +211,30 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(menuToggle).toBeVisible();
     await menuToggle.click();
 
-    const closeToggle = page
-      .getByTestId('site-navbar')
-      .getByRole('button', { name: 'Fechar menu de navegação' });
     const dialog = page.locator('#navbar-mobile-sheet');
     const innerCloseBtn = dialog.getByRole('button', { name: 'Fechar menu de navegação' });
-    const backdrop = page.getByTestId('navbar-mobile-backdrop');
 
     await expect(dialog).toBeVisible();
-    await expect(backdrop).toBeVisible();
-    await expect(closeToggle).toBeVisible();
+    await expect(dialog).toHaveAttribute('closedby', 'any');
     await expect(innerCloseBtn).toBeVisible();
+    await expect(page.getByTestId('navbar-mobile-backdrop')).toHaveCount(0);
 
-    // Dialog must be non-modal and toggle button must remain uncovered and clickable above backdrop
-    const hitCheck = await page.evaluate(() => {
+    // Dialog must be in the browser top layer (:modal) and block pointer hits to bottom banners
+    const topLayerCheck = await page.evaluate(() => {
       const sheet = document.getElementById('navbar-mobile-sheet');
-      const toggle = document.querySelector<HTMLButtonElement>('button.terraco-nav-menu-trigger');
-      if (!sheet || !toggle) return null;
-      const rect = toggle.getBoundingClientRect();
-      const topEl = document.elementFromPoint(
-        rect.left + rect.width / 2,
-        rect.top + rect.height / 2,
+      const consent = document.querySelector<HTMLElement>('app-consent-banner section');
+      if (!sheet || !consent) return null;
+      const consentRect = consent.getBoundingClientRect();
+      const topElAtConsent = document.elementFromPoint(
+        consentRect.left + consentRect.width / 2,
+        consentRect.top + consentRect.height / 2,
       );
       return {
         isModal: sheet.matches(':modal'),
-        toggleHit: !!topEl && (topEl === toggle || toggle.contains(topEl)),
+        consentBlocked: !topElAtConsent || !consent.contains(topElAtConsent),
       };
     });
-    expect(hitCheck).toEqual({ isModal: false, toggleHit: true });
+    expect(topLayerCheck).toEqual({ isModal: true, consentBlocked: true });
 
     const inicioLink = dialog.getByRole('link', { name: 'Início' });
     const lancamentosLink = dialog.getByRole('link', { name: 'Lançamentos' });
@@ -256,45 +255,36 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await page.keyboard.press('Tab');
     await expect(contatoLink).toBeFocused();
 
-    // Tab wraps to toggle button, then back to inner close button
+    // Native modal focus trap keeps background elements inert (Tab cycles via browser chrome, never into page/banner)
     await page.keyboard.press('Tab');
-    await expect(closeToggle).toBeFocused();
+    const escapedToBackground = await page.evaluate(() => {
+      const sheet = document.getElementById('navbar-mobile-sheet');
+      const active = document.activeElement;
+      return !!active && active !== document.body && (!sheet || !sheet.contains(active));
+    });
+    expect(escapedToBackground).toBe(false);
 
-    await page.keyboard.press('Tab');
-    await expect(innerCloseBtn).toBeFocused();
-
-    // Shift+Tab moves from inner close button to toggle button, then wraps to last link
-    await page.keyboard.press('Shift+Tab');
-    await expect(closeToggle).toBeFocused();
-
+    // Shift+Tab returns straight to the last link inside the dialog (skipping all inert background content)
     await page.keyboard.press('Shift+Tab');
     await expect(contatoLink).toBeFocused();
 
-    // Escape closes drawer and restores focus to menu toggle button
+    // Escape closes modal dialog without dismissing consent banner and restores focus to toggle
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(backdrop).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Abrir menu de navegação' })).toBeFocused();
+    await expect(consentBanner).toBeVisible();
+    await expect(menuToggle).toBeFocused();
 
-    // Clicking the inner close button closes the drawer and restores focus to toggle button
+    // Clicking the inner close button closes the modal and restores focus to toggle button
     await menuToggle.click();
     await expect(dialog).toBeVisible();
     await innerCloseBtn.click();
     await expect(dialog).toBeHidden();
-    await expect(backdrop).toBeHidden();
     await expect(menuToggle).toBeFocused();
 
-    // Clicking the expanded toggle button closes the drawer
+    // Clicking outside the modal sheet (native ::backdrop light-dismiss) closes and restores focus
     await menuToggle.click();
     await expect(dialog).toBeVisible();
-    await closeToggle.click();
-    await expect(dialog).toBeHidden();
-    await expect(menuToggle).toBeFocused();
-
-    // Clicking the backdrop closes the drawer and restores focus to toggle button
-    await menuToggle.click();
-    await expect(dialog).toBeVisible();
-    await backdrop.click({ position: { x: 10, y: 500 } });
+    await page.mouse.click(20, 500);
     await expect(dialog).toBeHidden();
     await expect(menuToggle).toBeFocused();
 
@@ -304,7 +294,6 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await page.setViewportSize({ width: 1024, height: 844 });
     await expect(dialog).not.toHaveAttribute('open');
     await expect(dialog).toBeHidden();
-    await expect(backdrop).toBeHidden();
 
     // Resize back to mobile: drawer stays closed and navigating moves focus to main#main-content
     await page.setViewportSize({ width: 390, height: 844 });
@@ -315,5 +304,52 @@ test.describe('Main landmark IDs and layout focus management', () => {
     await expect(page).toHaveURL(/\/lancamentos$/);
     await expect(dialog).toBeHidden();
     await expect(page.locator('main#main-content')).toBeFocused();
+  });
+
+  test('desktop sticky header paints above open search and filter dropdowns during scroll', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/lancamentos');
+
+    const consentBanner = page.getByRole('region', { name: 'Seus dados, sua escolha' });
+    if (await consentBanner.isVisible()) {
+      await consentBanner.getByRole('button', { name: 'Recusar' }).click();
+    }
+
+    const searchInput = page.locator('app-m3-search-bar input[role="combobox"]');
+    await searchInput.click();
+    await searchInput.fill('e');
+
+    const searchListbox = page.locator('app-m3-search-bar [role="listbox"]');
+    await expect(searchListbox).toBeVisible();
+
+    // Scroll so the open search dropdown slides behind the sticky header
+    await page.evaluate(() => {
+      const searchBar = document.querySelector('app-m3-search-bar');
+      if (searchBar) {
+        const rect = searchBar.getBoundingClientRect();
+        window.scrollTo(0, window.scrollY + rect.top + 10);
+      }
+    });
+
+    const headerOverSearch = await page.evaluate(() => {
+      const navbar = document.querySelector('app-navbar');
+      const header = document.querySelector('[data-testid="site-header"]');
+      const searchBar = document.querySelector('app-m3-search-bar');
+      if (!navbar || !header || !searchBar) return null;
+      const headerRect = header.getBoundingClientRect();
+      const topEl = document.elementFromPoint(
+        headerRect.left + headerRect.width / 2,
+        headerRect.top + headerRect.height / 2,
+      );
+      return {
+        navbarZ: Number(window.getComputedStyle(navbar).zIndex),
+        searchZ: Number(window.getComputedStyle(searchBar).zIndex),
+        headerOnTop: !!topEl && navbar.contains(topEl),
+      };
+    });
+
+    expect(headerOverSearch).toEqual({ navbarZ: 40, searchZ: 30, headerOnTop: true });
   });
 });

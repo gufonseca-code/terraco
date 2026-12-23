@@ -69,6 +69,14 @@
   /* Aliases de transição para .terraco-resize (valores canônicos em branding/tokens.css) */
   --resize-dur: var(--duration-resize);
   --resize-ease: var(--ease-enter);
+
+  /* Escala semântica de camadas (z-index) — modais nativos usam a top layer do navegador */
+  --z-in-page-control: 20;
+  --z-in-page-dropdown: 30;
+  --z-sticky-header: 40;
+  --z-floating-tray: 45;
+  --z-floating-banner: 50;
+  --z-floating-alert: 60;
 }
 
 @supports (animation-timing-function: linear(0, 1)) {
@@ -172,7 +180,7 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 
-.terraco-mobile-sheet-backdrop {
+.terraco-mobile-sheet-dialog::backdrop {
   background-color: rgba(28, 27, 25, 0.28);
   backdrop-filter: blur(2px);
 }
@@ -268,7 +276,7 @@ blockquote {
   position: absolute;
   left: 1.5rem;
   top: 50%;
-  z-index: 40;
+  z-index: var(--z-sticky-header);
   width: 1px;
   height: 1px;
   overflow: hidden;

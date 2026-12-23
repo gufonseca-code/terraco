@@ -392,4 +392,28 @@ describe('M3SearchBarComponent', () => {
       0,
     );
   });
+
+  it('caps open host and dropdown panel stacking at z-30 below the sticky header', async () => {
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const input = getCombobox();
+
+    expect(host.classList.contains('z-20')).toBe(true);
+    expect(host.classList.contains('z-30')).toBe(false);
+    expect(host.classList.contains('z-40')).toBe(false);
+
+    input.dispatchEvent(new FocusEvent('focus'));
+    input.value = 'e';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(host.classList.contains('z-30')).toBe(true);
+    expect(host.classList.contains('z-40')).toBe(false);
+
+    const dropdownPanel = fixture.nativeElement.querySelector('[role="listbox"]')
+      ?.parentElement as HTMLElement | null;
+    expect(dropdownPanel).not.toBeNull();
+    expect(dropdownPanel?.classList.contains('z-30')).toBe(true);
+    expect(dropdownPanel?.classList.contains('z-40')).toBe(false);
+  });
 });

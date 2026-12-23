@@ -208,4 +208,20 @@ describe('NavbarComponent skip link', () => {
     skipLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(focusSpy).not.toHaveBeenCalled();
   });
+
+  it('applies sticky-header z-40 stacking class on the <app-navbar> host', async () => {
+    TestBed.configureTestingModule({
+      imports: [NavbarComponent],
+      providers: [provideZonelessChangeDetection(), provideRouter([])],
+    });
+
+    const fixture = TestBed.createComponent(NavbarComponent);
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.classList.contains('sticky')).toBe(true);
+    expect(host.classList.contains('top-0')).toBe(true);
+    expect(host.classList.contains('z-40')).toBe(true);
+    expect(host.classList.contains('z-30')).toBe(false);
+  });
 });

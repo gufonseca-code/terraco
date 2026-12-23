@@ -258,4 +258,13 @@ describe('M3FilterDropdownComponent', () => {
     expect(options[2].className).not.toContain('after:h-px');
     expect(document.activeElement).toBe(options[1]);
   });
+
+  it('caps open filter dropdown panel stacking at z-30 below the sticky header', async () => {
+    fixture.componentRef.setInput('open', true);
+    await fixture.whenStable();
+
+    const listbox = fixture.nativeElement.querySelector('#bairro-filter-listbox') as HTMLElement;
+    expect(listbox.classList.contains('z-30')).toBe(true);
+    expect(listbox.classList.contains('z-40')).toBe(false);
+  });
 });

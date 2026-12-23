@@ -91,8 +91,9 @@ function splitHighlight(
   selector: 'app-m3-search-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block relative z-20',
-    '[class.z-40]': 'isDropdownVisible()',
+    class: 'block relative',
+    '[class.z-20]': '!isDropdownVisible()',
+    '[class.z-30]': 'isDropdownVisible()',
     style: 'view-transition-name: terraco-search-bar',
     '(document:click)': 'onDocumentClick($event)',
   },
@@ -194,7 +195,7 @@ function splitHighlight(
         <div
           animate.enter="terraco-dropdown-panel-enter"
           animate.leave="terraco-dropdown-panel-leave"
-          class="origin-top absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-ink/10 bg-canvas p-2 shadow-floating"
+          class="origin-top absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-lg border border-ink/10 bg-canvas p-2 shadow-floating"
         >
           @if (hasSuggestions()) {
             <div [id]="listboxId()" role="listbox" aria-label="Sugestões de busca">

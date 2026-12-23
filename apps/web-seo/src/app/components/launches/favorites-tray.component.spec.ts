@@ -992,4 +992,16 @@ describe('FavoritesTrayComponent', () => {
     expect(undoBtn?.className).toContain('min-h-[44px]');
     expect(dismissBtn?.className).toContain('min-h-[44px]');
   });
+
+  it('layers the floating tray at z-45 above the sticky header and below root banners', async () => {
+    favoritesService.favorites.set([PRIME_VIEW.slug]);
+    lancamentosSignal.set([PRIME_VIEW]);
+    createComponent();
+    await fixture.whenStable();
+
+    const tray = fixture.nativeElement.querySelector('aside') as HTMLElement | null;
+    expect(tray).not.toBeNull();
+    expect(tray?.classList.contains('z-45')).toBe(true);
+    expect(tray?.classList.contains('z-40')).toBe(false);
+  });
 });
