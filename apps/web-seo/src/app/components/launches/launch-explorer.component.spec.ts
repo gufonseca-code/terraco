@@ -1259,4 +1259,120 @@ describe('LaunchExplorerComponent', () => {
     );
     expect(component.selectedNeighborhoodOptionValue()).toBe('Todos');
   });
+
+  it('promotes direct ?q=2 quartos, ?q=2 suites, and ?q=1 quarto into ?tipologia= with active state and matching launches', async () => {
+    for (const [rawQ, expectedTipologia] of [
+      ['2 quartos', '2 quartos'],
+      ['2 suites', '2 quartos'],
+      ['1 quarto', '1 quarto'],
+    ] as const) {
+      queryParamMap$.next(convertToParamMap({ q: rawQ }));
+      await fixture.whenStable();
+
+      expect(component.tipologiaFilter()).toBe(expectedTipologia);
+      expect(component.selectedTipologiaLabel()).toBe(`Tipologia: ${expectedTipologia}`);
+      expect(component.isTipologiaActive(expectedTipologia)).toBe(true);
+      expect(component.searchInput()).toBe('');
+      expect(component.searchQuery()).toBe('');
+      expect(queryParamMap$.value.get('q')).toBeNull();
+      expect(queryParamMap$.value.get('tipologia')).toBe(expectedTipologia);
+      expect(component.filteredLancamentos().map((item) => item.slug)).toEqual([
+        'prime-view',
+        'upside-square',
+        'horizon',
+      ]);
+    }
+  });
+
+  it('promotes submitted typology queries while preserving an active neighborhood filter', async () => {
+    queryParamMap$.next(convertToParamMap({ bairro: 'Estoril' }));
+    await fixture.whenStable();
+
+    component.onSearchSubmitted('garden');
+    await fixture.whenStable();
+
+    expect(component.bairroFilter()).toBe('Estoril');
+    expect(component.tipologiaFilter()).toBe('Garden');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('bairro')).toBe('Estoril');
+    expect(queryParamMap$.value.get('tipologia')).toBe('Garden');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual(['prime-view']);
+  });
+
+  it('preserves live-typed typology text during debounce while matching all launches immediately', async () => {
+    await fixture.whenStable();
+
+    vi.useFakeTimers();
+    component.onSearchInputChange('2 quartos');
+    fixture.detectChanges();
+
+    expect(component.searchInput()).toBe('2 quartos');
+    expect(component.searchQuery()).toBe('2 quartos');
+    expect(component.tipologiaFilter()).toBe('Todas');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual([
+      'prime-view',
+      'upside-square',
+      'horizon',
+    ]);
+
+    await vi.advanceTimersByTimeAsync(220);
+    fixture.detectChanges();
+
+    expect(component.searchInput()).toBe('2 quartos');
+    expect(component.searchQuery()).toBe('2 quartos');
+    expect(component.tipologiaFilter()).toBe('Todas');
+    expect(queryParamMap$.value.get('q')).toBe('2 quartos');
+    expect(queryParamMap$.value.get('tipologia')).toBeNull();
+  });
+
+  it('clears a known typology search input when changing or clearing the Tipologia dropdown directly', async () => {
+    await fixture.whenStable();
+
+    component.onSearchInputChange('2 quartos');
+    await fixture.whenStable();
+    expect(component.searchInput()).toBe('2 quartos');
+
+    component.selectTipologia('Studio');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(component.tipologiaFilter()).toBe('Studio');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('tipologia')).toBe('Studio');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual([
+      'upside-square',
+      'brumadinho-165',
+    ]);
+
+    component.onSearchInputChange('1 quarto');
+    await fixture.whenStable();
+    expect(component.searchInput()).toBe('1 quarto');
+
+    component.selectTipologia('Todas');
+    await fixture.whenStable();
+
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(component.tipologiaFilter()).toBe('Todas');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('tipologia')).toBeNull();
+  });
+
+  it('clears typology q when both q and tipologia are present in the URL to prevent collisions', async () => {
+    queryParamMap$.next(convertToParamMap({ q: '2 quartos', tipologia: 'Studio' }));
+    await fixture.whenStable();
+
+    expect(component.tipologiaFilter()).toBe('Studio');
+    expect(component.searchInput()).toBe('');
+    expect(component.searchQuery()).toBe('');
+    expect(queryParamMap$.value.get('q')).toBeNull();
+    expect(queryParamMap$.value.get('tipologia')).toBe('Studio');
+    expect(component.filteredLancamentos().map((item) => item.slug)).toEqual([
+      'upside-square',
+      'brumadinho-165',
+    ]);
+  });
 });

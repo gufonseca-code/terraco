@@ -4,6 +4,7 @@ import {
   getTipologiaKeywords,
   matchesTipologiaFilter,
   resolveCanonicalTipologiaFilter,
+  resolveKnownTipologia,
 } from './filter-taxonomy';
 import {
   buildExpiredTableWhatsAppMessage,
@@ -139,6 +140,8 @@ describe('lancamentos.data helpers', () => {
 
     it('resolves canonical typology labels accent-insensitively and exposes 6 distinct catalog filters', () => {
       expect(resolveCanonicalTipologiaFilter('2 quartos com suite')).toBe('2 quartos com suíte');
+      expect(resolveCanonicalTipologiaFilter('2 suites')).toBe('2 quartos');
+      expect(resolveCanonicalTipologiaFilter('2 suítes')).toBe('2 quartos');
       expect(resolveCanonicalTipologiaFilter('studio')).toBe('Studio');
       expect(resolveCanonicalTipologiaFilter('')).toBe('Todas');
       expect(getTipologiaKeywords('2 quartos com suíte')).toEqual(['2 quartos', '2 suites']);
@@ -153,6 +156,86 @@ describe('lancamentos.data helpers', () => {
         'Cobertura',
       ]);
       expect(CATALOG_TIPOLOGIA_FILTERS).not.toContain('2 quartos com suíte');
+    });
+
+    it('resolves known typology labels and aliases via resolveKnownTipologia while returning null for Todas and unknown queries', () => {
+      expect(resolveKnownTipologia('2 quartos')).toBe('2 quartos');
+      expect(resolveKnownTipologia('2 suítes')).toBe('2 quartos');
+      expect(resolveKnownTipologia('2 suites')).toBe('2 quartos');
+      expect(resolveKnownTipologia('1 quarto')).toBe('1 quarto');
+      expect(resolveKnownTipologia('studio')).toBe('Studio');
+      expect(resolveKnownTipologia('garden')).toBe('Garden');
+      expect(resolveKnownTipologia('cobertura')).toBe('Cobertura');
+      expect(resolveKnownTipologia('Studio ou 1 quarto')).toBe('Studio ou 1 quarto');
+      expect(resolveKnownTipologia('2 quartos com suite')).toBe('2 quartos com suíte');
+      expect(resolveKnownTipologia('Garden ou cobertura')).toBe('Garden ou cobertura');
+      expect(resolveKnownTipologia('Todas')).toBeNull();
+      expect(resolveKnownTipologia('todas')).toBeNull();
+      expect(resolveKnownTipologia('')).toBeNull();
+      expect(resolveKnownTipologia(null)).toBeNull();
+      expect(resolveKnownTipologia(undefined)).toBeNull();
+      expect(resolveKnownTipologia('Prime View')).toBeNull();
+      expect(resolveKnownTipologia('Estoril')).toBeNull();
+      expect(resolveKnownTipologia('2 quartos Estoril')).toBeNull();
+    });
+
+    it('matches typology filters consistently with and without structured availableTipologias', () => {
+      // With structured tipologiasDisponiveis
+      expect(
+        matchesTipologiaFilter('Resumo genérico', '1 quarto', ['1 quarto', '2 quartos', 'Garden']),
+      ).toBe(true);
+      expect(matchesTipologiaFilter('Resumo genérico', '1 quarto', ['Studio'])).toBe(false);
+      expect(matchesTipologiaFilter('Resumo genérico', '2 suítes', ['2 quartos'])).toBe(true);
+      expect(matchesTipologiaFilter('Resumo genérico', '2 quartos', ['Studio'])).toBe(false);
+
+      // Without structured tipologiasDisponiveis (text fallback including one-bedroom range rule)
+      expect(matchesTipologiaFilter('1 e 2 quartos com suíte', '1 quarto')).toBe(true);
+      expect(matchesTipologiaFilter('1 a 3 quartos', '1 quarto')).toBe(true);
+      expect(matchesTipologiaFilter('1 ou 2 quartos', 'Studio ou 1 quarto')).toBe(true);
+      expect(matchesTipologiaFilter('Studios', '1 quarto')).toBe(false);
+      expect(matchesTipologiaFilter('1 e 2 quartos com suíte', '2 suítes')).toBe(true);
+      expect(matchesTipologiaFilter('Studios, 1 quarto e 2 suítes', '2 quartos')).toBe(true);
+    });
+
+    it('matches typology q terms in filterLancamentos identically to the Tipologia dropdown across full and summary items', () => {
+      const summaries = LANCAMENTOS.map(toLancamentoListSummary);
+      const queries: readonly [string, string][] = [
+        ['2 quartos', '2 quartos'],
+        ['2 suítes', '2 quartos'],
+        ['2 suites', '2 quartos'],
+        ['1 quarto', '1 quarto'],
+        ['studio', 'Studio'],
+        ['garden', 'Garden'],
+        ['cobertura', 'Cobertura'],
+        ['Studio ou 1 quarto', 'Studio ou 1 quarto'],
+        ['2 quartos com suíte', '2 quartos com suíte'],
+        ['Garden ou cobertura', 'Garden ou cobertura'],
+      ];
+
+      for (const [queryTerm, canonicalTipologia] of queries) {
+        const expectedSlugs = filterLancamentos('', 'Todos', LANCAMENTOS, canonicalTipologia).map(
+          (item) => item.slug,
+        );
+        const fromFullQ = filterLancamentos(queryTerm, 'Todos', LANCAMENTOS).map(
+          (item) => item.slug,
+        );
+        const fromSummaryQ = filterLancamentos(queryTerm, 'Todos', summaries).map(
+          (item) => item.slug,
+        );
+        expect(fromFullQ).toEqual(expectedSlugs);
+        expect(fromSummaryQ).toEqual(expectedSlugs);
+      }
+
+      expect(filterLancamentos('2 quartos', 'Todos', summaries).map((item) => item.slug)).toEqual([
+        'prime-view',
+        'upside-square',
+        'horizon',
+      ]);
+      expect(filterLancamentos('1 quarto', 'Todos', summaries).map((item) => item.slug)).toEqual([
+        'prime-view',
+        'upside-square',
+        'horizon',
+      ]);
     });
 
     it('produces deterministic results across every guided typology and neighborhood combination', () => {

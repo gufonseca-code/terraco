@@ -92,6 +92,9 @@ for (const entry of TIPOLOGIA_TAXONOMY) {
 
   for (const alias of entry.aliases ?? []) {
     const normalizedAlias = normalizeSearchText(alias);
+    if (!CANONICAL_LABEL_BY_KEY.has(normalizedAlias)) {
+      CANONICAL_LABEL_BY_KEY.set(normalizedAlias, entry.label);
+    }
     if (!KEYWORDS_BY_KEY.has(normalizedAlias)) {
       KEYWORDS_BY_KEY.set(normalizedAlias, normalizedKeywords);
     }
@@ -124,6 +127,21 @@ export function deriveTipologiasFromText(text: string): SingleTipologiaOption[] 
     }
   }
   return matched;
+}
+
+/**
+ * Resolves a raw search or query value to its canonical typology filter label when it matches
+ * a known canonical typology or alias (excluding `'Todas'`), or returns `null` otherwise.
+ */
+export function resolveKnownTipologia(
+  rawValue: string | null | undefined,
+): GuidedTipologiaOption | SingleTipologiaOption | null {
+  const normalized = normalizeSearchText(rawValue ?? '');
+  if (!normalized || normalized === 'todas') {
+    return null;
+  }
+  const canonical = CANONICAL_LABEL_BY_KEY.get(normalized);
+  return canonical && canonical !== 'Todas' ? canonical : null;
 }
 
 /**
@@ -166,11 +184,12 @@ export function matchesTipologiaFilter(
     return true;
   }
 
+  const targetSingleTipologias = SINGLE_TIPOLOGIAS_BY_KEY.get(normalizedFilter);
+
   if (availableTipologias && availableTipologias.length > 0) {
     const normalizedAvailable = new Set(
       availableTipologias.map((tipologia) => normalizeSearchText(tipologia)).filter(Boolean),
     );
-    const targetSingleTipologias = SINGLE_TIPOLOGIAS_BY_KEY.get(normalizedFilter);
     if (targetSingleTipologias) {
       return targetSingleTipologias.some((target) =>
         normalizedAvailable.has(normalizeSearchText(target)),
@@ -186,5 +205,11 @@ export function matchesTipologiaFilter(
     return true;
   }
   const normalizedHaystack = normalizeSearchText(haystack);
-  return keywords.some((keyword) => normalizedHaystack.includes(keyword));
+  if (keywords.some((keyword) => normalizedHaystack.includes(keyword))) {
+    return true;
+  }
+  return Boolean(
+    targetSingleTipologias?.includes('1 quarto') &&
+    ONE_BEDROOM_RANGE_PATTERN.test(normalizedHaystack),
+  );
 }

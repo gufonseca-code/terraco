@@ -1,6 +1,12 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BAIRROS_BH, BairrosService, LANCAMENTOS, LancamentosService } from '../../core';
+import {
+  BAIRROS_BH,
+  BairrosService,
+  LANCAMENTOS,
+  LancamentosService,
+  toLancamentoListSummary,
+} from '../../core';
 import { M3SearchBarComponent } from './m3-search-bar.component';
 
 describe('M3SearchBarComponent', () => {
@@ -210,6 +216,39 @@ describe('M3SearchBarComponent', () => {
     const studioSlugs = component.matchingLaunches().map((item) => item.slug);
     expect(studioSlugs).toEqual(['brumadinho-165', 'upside-square']);
     expect(component.matchingLaunches().every((item) => item.showQuartos)).toBe(true);
+  });
+
+  it('matches all 3 launches for 1 quarto and 2 suítes with both raw launches and structured summaries', async () => {
+    const lancamentosService = TestBed.inject(LancamentosService);
+    await fixture.whenStable();
+    const input = getCombobox();
+
+    for (const dataset of [[...LANCAMENTOS], LANCAMENTOS.map(toLancamentoListSummary)]) {
+      lancamentosService.lancamentos.set(dataset);
+      await fixture.whenStable();
+
+      input.dispatchEvent(new FocusEvent('focus'));
+      input.value = '1 quarto';
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+
+      expect(component.matchingLaunches().map((item) => item.slug)).toEqual([
+        'horizon',
+        'prime-view',
+        'upside-square',
+      ]);
+      expect(component.matchingLaunches().every((item) => item.showQuartos)).toBe(true);
+
+      input.value = '2 suítes';
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+
+      expect(component.matchingLaunches().map((item) => item.slug)).toEqual([
+        'horizon',
+        'prime-view',
+        'upside-square',
+      ]);
+    }
   });
 
   it('ranks launch suggestions by name prefix, name match, neighborhood match, then typology match', async () => {

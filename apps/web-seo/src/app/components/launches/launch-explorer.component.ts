@@ -31,6 +31,7 @@ import {
   normalizePriceTierFilter,
   normalizeSearchText,
   resolveCanonicalTipologiaFilter,
+  resolveKnownTipologia,
 } from '../../core';
 import {
   M3FilterDropdownComponent,
@@ -805,6 +806,37 @@ export class LaunchExplorerComponent {
         return;
       }
 
+      const hasTipologia = normalizeSearchText(tipologia) !== 'todas';
+      const resolvedTipologiaFromQ = q ? resolveKnownTipologia(q) : null;
+
+      if (resolvedTipologiaFromQ && !hasTipologia && !isFromTypingDebounce) {
+        this.lancamentosService.setSearchQuery('');
+        this.lancamentosService.setBairroFilter(bairro);
+        this.lancamentosService.setTipologiaFilter(resolvedTipologiaFromQ);
+        this.lancamentosService.setObjetivoFilter(objetivo);
+        this.lancamentosService.setPriceRangeFilter(faixa);
+        this.lancamentosService.setSortOrder(ordem);
+        if (this.searchInput() !== '') {
+          this.searchInput.set('');
+        }
+        this.syncQueryParams({ q: '', tipologia: resolvedTipologiaFromQ });
+        return;
+      }
+
+      if (resolvedTipologiaFromQ && hasTipologia && !isFromTypingDebounce) {
+        this.lancamentosService.setSearchQuery('');
+        this.lancamentosService.setBairroFilter(bairro);
+        this.lancamentosService.setTipologiaFilter(tipologia);
+        this.lancamentosService.setObjetivoFilter(objetivo);
+        this.lancamentosService.setPriceRangeFilter(faixa);
+        this.lancamentosService.setSortOrder(ordem);
+        if (this.searchInput() !== '') {
+          this.searchInput.set('');
+        }
+        this.syncQueryParams({ q: '', tipologia });
+        return;
+      }
+
       this.lancamentosService.setSearchQuery(q);
       this.lancamentosService.setBairroFilter(bairro);
       this.lancamentosService.setTipologiaFilter(tipologia);
@@ -942,6 +974,13 @@ export class LaunchExplorerComponent {
       this.selectNeighborhood(resolvedNeighborhood);
       return;
     }
+    const resolvedTipologia = resolveKnownTipologia(trimmed);
+    if (resolvedTipologia) {
+      this.searchInput.set('');
+      this.lancamentosService.setSearchQuery('');
+      this.selectTipologia(resolvedTipologia);
+      return;
+    }
     this.searchInput.set(trimmed);
     this.lancamentosService.setActiveFilter('Todos');
     this.lancamentosService.setSearchQuery(trimmed);
@@ -976,8 +1015,17 @@ export class LaunchExplorerComponent {
 
   selectTipologia(tipologia: string): void {
     const next = resolveCanonicalTipologiaFilter(tipologia);
+    const shouldClearSearch = resolveKnownTipologia(this.searchInput()) !== null;
+    if (shouldClearSearch) {
+      this.searchInput.set('');
+      this.lancamentosService.setSearchQuery('');
+    }
+    this.lancamentosService.setActiveFilter('Todos');
     this.lancamentosService.setTipologiaFilter(next);
-    this.syncQueryParams({ tipologia: next === 'Todas' ? '' : next });
+    this.syncQueryParams({
+      ...(shouldClearSearch ? { q: '' } : {}),
+      tipologia: next === 'Todas' ? '' : next,
+    });
   }
 
   selectPriceTier(priceTier: string | null): void {
