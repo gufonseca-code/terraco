@@ -19,7 +19,7 @@ npm ci && npm --prefix apps/web-seo ci
 
 Run these checks locally before opening or updating a pull request.
 
-### 1. Lint, Format & Typecheck (`lint` job)
+### 1. Lint, Format, Parity & Typecheck (`lint` job)
 
 ```bash
 # ESLint (repository root & Angular app, zero warnings enforced)
@@ -28,11 +28,14 @@ npm run lint
 # Prettier formatting check (auto-fix with `npm run format`)
 npm run format:check
 
+# Design tokens parity & styling guardrails (regenerate `branding/tokens.css` and `apps/web-seo/src/theme.generated.css` from `branding/tokens.json` with `npm run build:tokens`)
+npm run check-tokens
+
 # TypeScript typecheck (Angular app, unit test specs, and root tools/E2E)
 npm run typecheck
 ```
 
-**Pre-commit hook (`.husky/pre-commit`):** On commit, `lint-staged` (`lint-staged.config.mjs`) runs root ESLint (`--max-warnings=0` on `playwright.config.ts`, `e2e/**/*.ts`, `scripts/**/*.{ts,mjs}`, and `eslint.config.mjs`), Angular ESLint (`--max-warnings=0` on `apps/web-seo/src/**/*.{ts,html}`), and repository-wide Prettier (`--check --ignore-unknown --ignore-path .prettierignore`) on all staged files. To run the staged checks manually before committing:
+**Pre-commit hook (`.husky/pre-commit`):** On commit, `lint-staged` (`lint-staged.config.mjs`) runs root ESLint (`--max-warnings=0` on `playwright.config.ts`, `e2e/**/*.ts`, `scripts/**/*.{ts,mjs}`, and `*.config.mjs`), Angular/web-seo ESLint (`--max-warnings=0` on `apps/web-seo/src/**/*.{ts,html}` and `apps/web-seo/**/*.mjs`), design-token parity and override checks (`npm run check-tokens` on staged design-token, stylesheet, UI, and token-script files), and repository-wide Prettier (`--check --ignore-unknown --ignore-path .prettierignore`) on all staged files. To run the staged checks manually before committing:
 
 ```bash
 npx --no-install lint-staged
@@ -93,11 +96,23 @@ npm audit --audit-level=high
 npm --prefix apps/web-seo audit --audit-level=high
 ```
 
+## Live Production SEO Parity Audit (`.github/workflows/seo-live-parity.yml`)
+
+This workflow runs on a daily schedule (`09:00 UTC`) and via manual `workflow_dispatch` against live production (`https://meuterraco.com.br`). It audits live redirects, static SEO artifacts (`robots.txt`, `sitemap.xml`, `llms.txt`, `.well-known/ard.json`), HTML metadata/JSON-LD, and `404` responses, and is **not** an offline local build check:
+
+```bash
+# Audit live production SEO parity (requires network access to the deployed site)
+node scripts/verify-live-seo.mjs --base-url "https://meuterraco.com.br"
+```
+
 ## Common Local Development Commands
 
 ```bash
 # Start Angular dev server (http://localhost:4200)
 npm run dev
+
+# Regenerate `branding/tokens.css` and `apps/web-seo/src/theme.generated.css` from `branding/tokens.json`
+npm run build:tokens
 
 # Auto-format repository files with Prettier
 npm run format
