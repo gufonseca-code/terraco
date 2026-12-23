@@ -20,7 +20,7 @@ const SCROLL_THRESHOLD_PX = 12;
   imports: [RouterLink, TerracoLogoComponent, NavbarLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'sticky top-0 z-30 block',
+    class: 'sticky top-0 z-40 block',
   },
   template: `
     <header
