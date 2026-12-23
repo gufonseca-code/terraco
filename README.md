@@ -120,7 +120,7 @@ npm test
 npm run test:e2e
 
 # Lighthouse CI (PR-blocking, requires `npm run build` first)
-npx -y @lhci/cli@0.14.0 autorun
+npm run test:lighthouse
 
 # Live production SEO parity audit (scheduled daily & manual via .github/workflows/seo-live-parity.yml;
 # runs against live production over the network, not offline against a local build)

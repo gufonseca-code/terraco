@@ -21,11 +21,13 @@
     "test:scripts": "node --test scripts/*.test.mjs",
     "test": "npm run test:scripts && npm --prefix apps/web-seo run test",
     "test:e2e": "playwright test",
+    "test:lighthouse": "lhci autorun",
     "prepare": "husky"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "0.14.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26",
     "eslint": "^10.17.0",

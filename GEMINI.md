@@ -29,7 +29,7 @@ Monorepo with an Angular prerendered static web app (`apps/web-seo`), shared des
   - Unit tests (root scripts + Angular Vitest): `npm test`
   - E2E: `npm run test:e2e`
   - E2E (reuse existing build, matches CI): `PLAYWRIGHT_SKIP_BUILD=1 npm run test:e2e` (fails fast if `apps/web-seo/dist/web-seo/browser/index.html` is missing)
-  - Lighthouse CI (PR-blocking, after `npm run build`): `npx -y @lhci/cli@0.14.0 autorun`
+  - Lighthouse CI (PR-blocking, after `npm run build`): `npm run test:lighthouse`
   - Live production SEO parity audit (scheduled daily & manual via `.github/workflows/seo-live-parity.yml`; runs against live production, not offline): `node scripts/verify-live-seo.mjs --base-url "https://meuterraco.com.br"`
 - Commits automatically run `.husky/pre-commit` (`npx --no-install lint-staged`) to validate staged files with ESLint and Prettier.
 - For UI, SVG, or navigation changes, verify the rendered result (via Playwright/browser/screenshots) rather than relying only on build output.

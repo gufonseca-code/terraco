@@ -84,7 +84,7 @@ Requires a fresh production build (`npm run build`). Enforces `minScore >= 0.9` 
 
 ```bash
 npm run build
-npx -y @lhci/cli@0.14.0 autorun
+npm run test:lighthouse
 ```
 
 ## Non-Blocking CI Checks
